@@ -33,6 +33,8 @@ const REMOTE_RE = /remote|anywhere|worldwide|work from home|wfh|عن بعد/i;
 
 export function classifyLocation(locText = "", remoteFlag = false) {
   const text = String(locText || "");
+  // "Remote — <long list of countries>" is open to many countries, not a Saudi or Gulf job.
+  if (remoteFlag && (text.match(/,/g) || []).length >= 3) return { region: "REMOTE", city: null };
   let city = null;
   for (const [name, re] of SAUDI_CITIES) if (re.test(text)) { city = name; break; }
   if (city || SAUDI_RE.test(text)) return { region: "SA", city };
