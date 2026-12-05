@@ -1,0 +1,7 @@
+{
+  "appId": "com.saleh.directorjobs",
+  "appName": "Director Jobs",
+  "webDir": "dist",
+  "backgroundColor": "#0a0c10",
+  "android": { "backgroundColor": "#0a0c10" }
+}

@@ -1,0 +1,315 @@
+// Director Jobs collector.
+// Pulls current openings from public job APIs and employers' own career boards,
+// screens out anything that looks like a scam, removes duplicates and expired
+// posts, and writes public/data/jobs.json (+ sources.json with a per-source report).
+//
+// Run: node scripts/fetch-jobs.mjs
+// Optional keys (GitHub repository secrets): JOOBLE_API_KEY, ADZUNA_APP_ID, ADZUNA_APP_KEY
+
+import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { classifyLocation, classifyCategory, classifyType, looksLikeScam, stripHtml, toDate } from "./lib.mjs";
+
+const OUT_DIR = new URL("../public/data/", import.meta.url);
+const MAX_AGE_DAYS = 60;
+const UA = "DirectorJobs/1.0 (+https://github.com/1324Sa/director-jobs)";
+const env = process.env;
+
+const report = {}; // source -> { ok, count, rejected, error }
+const rejectedSamples = [];
+
+async function getJSON(url, opts = {}) {
+  const res = await fetch(url, {
+    ...opts,
+    headers: { "User-Agent": UA, Accept: "application/json", ...(opts.headers || {}) },
+    signal: AbortSignal.timeout(25000),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+async function pool(items, size, fn) {
+  const out = [];
+  let i = 0;
+  await Promise.all(Array.from({ length: size }, async () => {
+    while (i < items.length) { const idx = i++; out[idx] = await fn(items[idx]).catch(() => null); }
+  }));
+  return out;
+}
+
+// Each raw item -> { t, c, l, remote, ty, catHint, p, d, u, s, v, sal, text }
+function make(raw) {
+  const loc = classifyLocation(raw.l, raw.remote);
+  return {
+    id: createHash("sha1").update(raw.u).digest("hex").slice(0, 12),
+    t: stripHtml(raw.t).slice(0, 160),
+    c: stripHtml(raw.c || "").slice(0, 80),
+    l: stripHtml(raw.l || (raw.remote ? "Remote" : "Not stated")).slice(0, 120),
+    r: loc.region,
+    ci: loc.city,
+    ty: raw.ty || classifyType(raw.tyHint, raw.t),
+    rm: raw.remote || loc.region === "REMOTE" ? 1 : 0,
+    cat: classifyCategory(raw.t, raw.catHint),
+    p: toDate(raw.p),
+    d: toDate(raw.d),
+    u: raw.u,
+    s: raw.s,
+    v: raw.v ? 1 : 0,
+    ...(raw.sal ? { sal: String(raw.sal).slice(0, 60) } : {}),
+    _text: stripHtml(raw.text || "").slice(0, 4000),
+  };
+}
+
+// ---------------- Employer career boards (direct apply) ----------------
+
+async function greenhouse(slug) {
+  const j = await getJSON(`https://boards-api.greenhouse.io/v1/boards/${slug}/jobs?content=true`);
+  const company = (await getJSON(`https://boards-api.greenhouse.io/v1/boards/${slug}`).catch(() => ({}))).name || slug;
+  return (j.jobs || []).map((x) => ({
+    t: x.title, c: company, l: x.location?.name, p: x.first_published || x.updated_at,
+    u: x.absolute_url, s: "Greenhouse", v: true, catHint: x.departments?.[0]?.name,
+    text: x.content?.replace(/&lt;/g, "<").replace(/&gt;/g, ">"),
+    tyHint: (x.metadata || []).map((m) => m.value).join(" "),
+  }));
+}
+
+async function lever(slug) {
+  const j = await getJSON(`https://api.lever.co/v0/postings/${slug}?mode=json`);
+  if (!Array.isArray(j)) return [];
+  return j.map((x) => ({
+    t: x.text, c: slug.charAt(0).toUpperCase() + slug.slice(1), l: x.categories?.location || x.country,
+    remote: x.workplaceType === "remote", p: x.createdAt, u: x.applyUrl || x.hostedUrl,
+    s: "Lever", v: true, catHint: x.categories?.team || x.categories?.department,
+    tyHint: x.categories?.commitment, text: x.descriptionPlain,
+  }));
+}
+
+async function ashby(slug) {
+  const j = await getJSON(`https://api.ashbyhq.com/posting-api/job-board/${slug}?includeCompensation=true`);
+  return (j.jobs || []).filter((x) => x.isListed !== false).map((x) => ({
+    t: x.title, c: slug.charAt(0).toUpperCase() + slug.slice(1),
+    l: [x.location, x.address?.postalAddress?.addressCountry].filter(Boolean).join(", "),
+    remote: x.isRemote, p: x.publishedAt, u: x.applyUrl || x.jobUrl, s: "Ashby", v: true,
+    catHint: x.department, tyHint: x.employmentType, text: x.descriptionPlain,
+    sal: x.compensation?.compensationTierSummary,
+  }));
+}
+
+async function workable(slug) {
+  const j = await getJSON(`https://apply.workable.com/api/v1/widget/accounts/${slug}`);
+  return (j.jobs || []).map((x) => ({
+    t: x.title, c: j.name || slug,
+    l: [x.city, x.state, x.country].filter(Boolean).join(", ") || (x.locations || []).map((l) => [l.city, l.country].filter(Boolean).join(", ")).join(" / "),
+    remote: x.telecommuting, p: x.published_on || x.created_at, u: x.application_url || x.url,
+    s: "Workable", v: true, catHint: x.department || x.function, tyHint: x.employment_type,
+  }));
+}
+
+async function smartrecruiters(slug) {
+  const j = await getJSON(`https://api.smartrecruiters.com/v1/companies/${slug}/postings?limit=100`);
+  return (j.content || []).map((x) => ({
+    t: x.name, c: x.company?.name || slug,
+    l: x.location?.fullLocation || [x.location?.city, x.location?.country?.toUpperCase()].filter(Boolean).join(", "),
+    remote: x.location?.remote, p: x.releasedDate,
+    u: `https://jobs.smartrecruiters.com/${x.company?.identifier || slug}/${x.id}`,
+    s: "SmartRecruiters", v: true, catHint: x.department?.label || x.function?.label, tyHint: x.typeOfEmployment?.label,
+  }));
+}
+
+// ---------------- Public job boards ----------------
+
+async function remotive() {
+  const j = await getJSON("https://remotive.com/api/remote-jobs");
+  return (j.jobs || []).map((x) => ({
+    t: x.title, c: x.company_name, l: `Remote — ${x.candidate_required_location || "Worldwide"}`, remote: true,
+    p: x.publication_date, u: x.url, s: "Remotive", catHint: x.category, tyHint: x.job_type, sal: x.salary, text: x.description,
+  }));
+}
+
+async function arbeitnow() {
+  const all = [];
+  for (let page = 1; page <= 5; page++) {
+    const j = await getJSON(`https://www.arbeitnow.com/api/job-board-api?page=${page}`);
+    for (const x of j.data || []) all.push({
+      t: x.title, c: x.company_name, l: x.location, remote: x.remote, p: x.created_at, u: x.url,
+      s: "Arbeitnow", catHint: (x.tags || []).join(" "), tyHint: (x.job_types || []).join(" "), text: x.description,
+    });
+    if (!j.links?.next) break;
+  }
+  return all;
+}
+
+async function jobicy() {
+  const j = await getJSON("https://jobicy.com/api/v2/remote-jobs?count=100");
+  return (j.jobs || []).map((x) => ({
+    t: x.jobTitle, c: x.companyName, l: `Remote — ${x.jobGeo || "Anywhere"}`, remote: true, p: x.pubDate, u: x.url,
+    s: "Jobicy", catHint: [].concat(x.jobIndustry || []).join(" "), tyHint: [].concat(x.jobType || []).join(" "),
+    sal: x.annualSalaryMin ? `${x.annualSalaryMin}–${x.annualSalaryMax || ""} ${x.salaryCurrency || ""}/yr` : null, text: x.jobExcerpt,
+  }));
+}
+
+async function himalayas() {
+  const all = [];
+  for (let offset = 0; offset < 600; offset += 20) {
+    const j = await getJSON(`https://himalayas.app/jobs/api?limit=20&offset=${offset}`);
+    const jobs = j.jobs || [];
+    for (const x of jobs) all.push({
+      t: x.title, c: x.companyName,
+      l: `Remote — ${(x.locationRestrictions || []).join(", ") || "Worldwide"}`, remote: true,
+      p: x.pubDate, d: x.expiryDate, u: x.applicationLink || x.guid, s: "Himalayas",
+      catHint: (x.categories || []).join(" "), tyHint: x.employmentType,
+      sal: x.minSalary ? `${x.minSalary}–${x.maxSalary || ""} ${x.currency || ""}` : null, text: x.excerpt,
+    });
+    if (jobs.length < 20) break;
+  }
+  return all;
+}
+
+async function remoteok() {
+  const j = await getJSON("https://remoteok.com/api");
+  return (Array.isArray(j) ? j : []).filter((x) => x && x.id && x.position).map((x) => ({
+    t: x.position, c: x.company, l: `Remote — ${x.location || "Worldwide"}`, remote: true, p: x.date,
+    u: x.apply_url || x.url, s: "Remote OK", catHint: (x.tags || []).join(" "),
+    sal: x.salary_min ? `${x.salary_min}–${x.salary_max || ""} USD/yr` : null, text: x.description,
+  }));
+}
+
+async function themuse() {
+  const all = [];
+  for (let page = 0; page < 40; page++) {
+    const j = await getJSON(`https://www.themuse.com/api/public/jobs?page=${page}&descending=true`);
+    for (const x of j.results || []) all.push({
+      t: x.name, c: x.company?.name, l: (x.locations || []).map((l) => l.name).join(" / "),
+      remote: (x.locations || []).some((l) => /remote/i.test(l.name)), p: x.publication_date,
+      u: x.refs?.landing_page, s: "The Muse", catHint: (x.categories || []).map((c) => c.name).join(" "),
+      tyHint: (x.levels || []).map((l) => l.name).join(" ") + " " + (x.type || ""), text: x.contents,
+    });
+    if (page + 1 >= (j.page_count || 0)) break;
+  }
+  return all;
+}
+
+// Optional, needs a free key: wide coverage of Saudi Arabia, the Gulf and other countries.
+const JOOBLE_SEARCHES = [
+  ["sa", "Saudi Arabia"], ["sa", "Riyadh"], ["sa", "Jeddah"], ["sa", "Dammam"], ["sa", "Khobar"],
+  ["sa", "Makkah"], ["sa", "Madinah"], ["sa", "Jubail"], ["sa", "Tabuk"], ["sa", "Abha"],
+  ["ae", "Dubai"], ["ae", "Abu Dhabi"], ["qa", "Doha"], ["kw", "Kuwait"], ["bh", "Bahrain"], ["om", "Muscat"],
+  ["", "London"], ["", "Toronto"], ["", "Berlin"], ["", "Sydney"],
+];
+async function jooble() {
+  const key = env.JOOBLE_API_KEY;
+  if (!key) throw new Error("skipped: add a JOOBLE_API_KEY secret to enable");
+  const all = [];
+  for (const [cc, location] of JOOBLE_SEARCHES) {
+    for (let page = 1; page <= 3; page++) {
+      const host = cc ? `${cc}.jooble.org` : "jooble.org";
+      const j = await getJSON(`https://${host}/api/${key}`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ keywords: "", location, page: String(page) }),
+      }).catch(() => ({}));
+      const jobs = j.jobs || [];
+      for (const x of jobs) all.push({
+        t: x.title, c: x.company, l: x.location || location, p: x.updated, u: x.link,
+        s: x.source ? `Jooble · ${x.source}` : "Jooble", tyHint: x.type, sal: x.salary, text: x.snippet,
+      });
+      if (jobs.length < 20) break;
+    }
+  }
+  return all;
+}
+
+const ADZUNA_COUNTRIES = ["gb", "us", "ca", "au", "de", "nl", "sg", "in"];
+async function adzuna() {
+  const id = env.ADZUNA_APP_ID, key = env.ADZUNA_APP_KEY;
+  if (!id || !key) throw new Error("skipped: add ADZUNA_APP_ID and ADZUNA_APP_KEY secrets to enable");
+  const all = [];
+  for (const cc of ADZUNA_COUNTRIES) {
+    for (let page = 1; page <= 3; page++) {
+      const j = await getJSON(`https://api.adzuna.com/v1/api/jobs/${cc}/search/${page}?app_id=${id}&app_key=${key}&results_per_page=50&max_days_old=30`).catch(() => ({}));
+      for (const x of j.results || []) all.push({
+        t: x.title, c: x.company?.display_name, l: x.location?.display_name, p: x.created, u: x.redirect_url,
+        s: "Adzuna", catHint: x.category?.label, tyHint: `${x.contract_time || ""} ${x.contract_type || ""}`,
+        sal: x.salary_min ? `${Math.round(x.salary_min)}–${Math.round(x.salary_max || x.salary_min)}` : null, text: x.description,
+      });
+    }
+  }
+  return all;
+}
+
+// ---------------- Run ----------------
+
+async function runSource(name, fn) {
+  try {
+    const items = await fn();
+    report[name] = { ok: true, found: items.length };
+    return items;
+  } catch (e) {
+    report[name] = { ok: false, found: 0, error: String(e.message || e).slice(0, 120) };
+    return [];
+  }
+}
+
+async function main() {
+  const { slugs } = JSON.parse(await readFile(new URL("../sources/employers.json", import.meta.url), "utf8"));
+  const boardFns = { Greenhouse: greenhouse, Lever: lever, Ashby: ashby, Workable: workable, SmartRecruiters: smartrecruiters };
+  const employerHits = [];
+  const tasks = [];
+  for (const slug of slugs) for (const [ats, fn] of Object.entries(boardFns)) tasks.push({ slug, ats, fn });
+  const employerResults = await pool(tasks, 10, async ({ slug, ats, fn }) => {
+    const items = await fn(slug).catch(() => []);
+    if (items.length) employerHits.push(`${ats}:${slug} (${items.length})`);
+    return items;
+  });
+  const employerItems = employerResults.flat().filter(Boolean);
+  report["Employer career boards"] = { ok: true, found: employerItems.length, boards: employerHits.sort() };
+
+  const boards = await Promise.all([
+    runSource("Remotive", remotive), runSource("Arbeitnow", arbeitnow), runSource("Jobicy", jobicy),
+    runSource("Himalayas", himalayas), runSource("Remote OK", remoteok), runSource("The Muse", themuse),
+    runSource("Jooble", jooble), runSource("Adzuna", adzuna),
+  ]);
+
+  const raws = [...employerItems, ...boards.flat()];
+  const today = new Date().toISOString().slice(0, 10);
+  const cutoff = new Date(Date.now() - MAX_AGE_DAYS * 864e5).toISOString().slice(0, 10);
+  const seenUrl = new Set(), seenKey = new Map();
+  const jobs = [];
+  const rejected = {};
+
+  for (const raw of raws) {
+    if (!raw || !raw.u || !raw.t) continue;
+    let job;
+    try { job = make(raw); } catch { continue; }
+    const reason = looksLikeScam(job, job._text) ||
+      (job.d && job.d < today ? "deadline passed" : null) ||
+      (job.p && job.p < cutoff ? "older than 60 days" : null);
+    if (reason) {
+      rejected[reason.split(":")[0]] = (rejected[reason.split(":")[0]] || 0) + 1;
+      if (rejectedSamples.length < 40 && reason.startsWith("scam")) rejectedSamples.push({ t: job.t, c: job.c, s: job.s, reason });
+      continue;
+    }
+    delete job._text;
+    if (seenUrl.has(job.u)) continue;
+    seenUrl.add(job.u);
+    const key = `${job.t.toLowerCase().replace(/[^a-z0-9؀-ۿ]+/g, "")}|${job.c.toLowerCase().replace(/[^a-z0-9]+/g, "")}|${job.r}`;
+    const prev = seenKey.get(key);
+    if (prev !== undefined) {
+      if (job.v && !jobs[prev].v) jobs[prev] = job; // prefer the employer's own page
+      continue;
+    }
+    seenKey.set(key, jobs.length);
+    jobs.push(job);
+  }
+
+  const regionRank = { SA: 0, GULF: 1, REMOTE: 2, INTL: 3 };
+  jobs.sort((a, b) => regionRank[a.r] - regionRank[b.r] || (b.p || "").localeCompare(a.p || ""));
+
+  const counts = jobs.reduce((m, j) => ((m[j.r] = (m[j.r] || 0) + 1), m), {});
+  const meta = { updated: new Date().toISOString(), total: jobs.length, byRegion: counts };
+  await mkdir(OUT_DIR, { recursive: true });
+  await writeFile(new URL("jobs.json", OUT_DIR), JSON.stringify({ ...meta, jobs }));
+  await writeFile(new URL("sources.json", OUT_DIR), JSON.stringify({ ...meta, sources: report, rejected, rejectedSamples }, null, 1));
+  console.log(JSON.stringify({ ...meta, sources: report, rejected }, null, 1));
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });
