@@ -198,18 +198,23 @@ const JOOBLE_SEARCHES = [
   "Dubai", "Abu Dhabi", "Doha, Qatar", "Kuwait", "Bahrain", "Muscat, Oman",
   "London", "Toronto", "Berlin", "Sydney",
 ];
-// The key may be tied to one Jooble country site, so each search tries the main site first, then the country site.
+// Jooble keys belong to one country site. JOOBLE_API_KEY is the main (jooble.org) key; a country key such as
+// JOOBLE_API_KEY_SA (requested at sa.jooble.org/api/about) is used for that country's searches.
 const JOOBLE_HOSTS = { "Saudi": "sa", "Dubai": "ae", "Abu Dhabi": "ae", "Qatar": "qa", "Kuwait": "kw", "Bahrain": "bh", "Oman": "om" };
 async function jooble() {
-  const key = env.JOOBLE_API_KEY;
-  if (!key) throw new Error("skipped: add a JOOBLE_API_KEY secret to enable");
+  const mainKey = env.JOOBLE_API_KEY;
+  const countryKeys = Object.fromEntries(Object.entries(env).filter(([k, v]) => /^JOOBLE_API_KEY_[A-Z]{2}$/.test(k) && v).map(([k, v]) => [k.slice(-2).toLowerCase(), v]));
+  if (!mainKey && !Object.keys(countryKeys).length) throw new Error("skipped: add a JOOBLE_API_KEY secret to enable");
   const all = [];
   const perSearch = {};
   for (const location of JOOBLE_SEARCHES) {
     const cc = Object.entries(JOOBLE_HOSTS).find(([k]) => location.includes(k))?.[1];
-    const hosts = ["jooble.org", ...(cc ? [`${cc}.jooble.org`] : [])];
+    const hosts = [
+      ...(cc && countryKeys[cc] ? [[`${cc}.jooble.org`, countryKeys[cc]]] : []),
+      ...(mainKey ? [["jooble.org", mainKey]] : []),
+    ];
     let got = 0;
-    for (const host of hosts) {
+    for (const [host, key] of hosts) {
       for (let page = 1; page <= 5; page++) {
         let j;
         try {

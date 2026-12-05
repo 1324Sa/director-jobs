@@ -18,7 +18,7 @@ A GitHub Actions job (`.github/workflows/update-site.yml`) runs `scripts/fetch-j
 | Employer career boards — Greenhouse, Lever, Ashby, Workable, SmartRecruiters (`sources/employers.json`) | Jobs straight from the company, linking to its own application form (marked **✔ Employer site**) | No |
 | Remotive, Remote OK, Jobicy, Himalayas | Remote jobs | No |
 | The Muse, Arbeitnow | Jobs in many fields and countries | No |
-| **Jooble** | Broad coverage of Saudi cities, the Gulf and other countries, across all fields | Free key → secret `JOOBLE_API_KEY` |
+| **Jooble** | All fields. Keys are per country site: `JOOBLE_API_KEY` (jooble.org — UK, Canada, Germany, Australia…), `JOOBLE_API_KEY_SA` (sa.jooble.org — Saudi cities), `JOOBLE_API_KEY_AE` (ae.jooble.org — UAE) | Free keys → repo secrets |
 | Adzuna | UK, US, Canada, Australia, Germany, Netherlands, Singapore, India | Free key → secrets `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` |
 
 **Add a company:** put its career-board name in `sources/employers.json` (the `acme` in `boards.greenhouse.io/acme`, `jobs.lever.co/acme` or `apply.workable.com/acme`).
