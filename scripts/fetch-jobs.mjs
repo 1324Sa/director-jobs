@@ -192,51 +192,53 @@ async function themuse() {
 }
 
 // Optional, needs a free key: wide coverage of Saudi Arabia, the Gulf and other countries.
-const JOOBLE_SEARCHES = [
-  "Saudi Arabia", "Riyadh, Saudi Arabia", "Jeddah, Saudi Arabia", "Dammam, Saudi Arabia", "Khobar, Saudi Arabia",
-  "Makkah, Saudi Arabia", "Madinah, Saudi Arabia", "Jubail, Saudi Arabia", "Tabuk, Saudi Arabia", "Abha, Saudi Arabia",
-  "Dubai", "Abu Dhabi", "Doha, Qatar", "Kuwait", "Bahrain", "Muscat, Oman",
-  "London", "Toronto", "Berlin", "Sydney",
-];
-// Jooble keys belong to one country site. JOOBLE_API_KEY is the main (jooble.org) key; a country key such as
-// JOOBLE_API_KEY_SA (requested at sa.jooble.org/api/about) is used for that country's searches.
-const JOOBLE_HOSTS = { "Saudi": "sa", "Dubai": "ae", "Abu Dhabi": "ae", "Qatar": "qa", "Kuwait": "kw", "Bahrain": "bh", "Oman": "om" };
+// Jooble's free key allows 100 requests a day. The site updates 4 times a day, so each update
+// spends at most JOOBLE_BUDGET requests per key and stops a key as soon as Jooble says the limit is reached.
+const JOOBLE_BUDGET = 20;
+const SAUDI_KEYWORDS = ["", "engineer", "nurse", "accountant", "sales", "teacher", "driver", "IT",
+  "customer service", "manager", "technician", "administrative"];
+const OTHER_SEARCHES = [["", "Dubai"], ["", "Doha, Qatar"], ["", "Kuwait"], ["", "London"], ["", "Toronto"], ["", "Berlin"], ["", "Sydney"]];
+
 async function jooble() {
-  const mainKey = env.JOOBLE_API_KEY;
-  const countryKeys = Object.fromEntries(Object.entries(env).filter(([k, v]) => /^JOOBLE_API_KEY_[A-Z]{2}$/.test(k) && v).map(([k, v]) => [k.slice(-2).toLowerCase(), v]));
-  if (!mainKey && !Object.keys(countryKeys).length) throw new Error("skipped: add a JOOBLE_API_KEY secret to enable");
+  const keys = [...new Set([env.JOOBLE_API_KEY_SA, env.JOOBLE_API_KEY].filter(Boolean))];
+  if (!keys.length) throw new Error("skipped: add a JOOBLE_API_KEY secret to enable");
   const all = [];
-  const perSearch = {};
-  for (const location of JOOBLE_SEARCHES) {
-    const cc = Object.entries(JOOBLE_HOSTS).find(([k]) => location.includes(k))?.[1];
-    const hosts = [
-      ...(cc && countryKeys[cc] ? [[`${cc}.jooble.org`, countryKeys[cc]], ["jooble.org", countryKeys[cc]]] : []),
-      ...(mainKey ? [["jooble.org", mainKey]] : []),
-    ];
-    let got = 0;
-    for (const [host, key] of hosts) {
-      for (let page = 1; page <= 3; page++) {
-        let j;
-        await new Promise((r) => setTimeout(r, 700)); // stay under Jooble's rate limit
-        try {
-          j = await getJSON(`https://${host}/api/${key}`, {
-            method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ keywords: "", location, page: String(page) }),
-          });
-        } catch (e) { perSearch[`${location} @${host}${key === mainKey ? "" : " (country key)"}`] = String(e.message); break; }
-        const jobs = j.jobs || [];
-        for (const x of jobs) all.push({
-          t: x.title, c: x.company, l: x.location || location, p: x.updated, u: x.link,
-          s: x.source ? `Jooble · ${x.source}` : "Jooble", tyHint: x.type, sal: x.salary, text: x.snippet,
-        });
-        got += jobs.length;
-        if (jobs.length < 20) break;
-      }
-      if (got) { perSearch[location] = `${got} @${host}${key === mainKey ? "" : " (country key)"}`; break; }
+  const log = {};
+  const used = new Map(keys.map((k) => [k, 0]));
+  const blocked = new Set();
+  const pickKey = () => keys.find((k) => !blocked.has(k) && used.get(k) < JOOBLE_BUDGET);
+
+  async function search(host, keywords, location, label) {
+    const key = pickKey();
+    if (!key) { log[label] = "skipped (daily limit)"; return -1; }
+    used.set(key, used.get(key) + 1);
+    await new Promise((r) => setTimeout(r, 700));
+    try {
+      const j = await getJSON(`https://${host}/api/${key}`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ keywords, location, page: "1" }),
+      });
+      const jobs = j.jobs || [];
+      for (const x of jobs) all.push({
+        t: x.title, c: x.company, l: x.location || location, p: x.updated, u: x.link,
+        s: x.source ? `Jooble · ${x.source}` : "Jooble", tyHint: x.type, sal: x.salary, text: x.snippet,
+      });
+      log[label] = jobs.length;
+      return jobs.length;
+    } catch (e) {
+      log[label] = String(e.message);
+      if (/429/.test(e.message)) blocked.add(key);
+      return -1;
     }
-    if (!got && !perSearch[location]) perSearch[location] = 0;
   }
-  diagnostics.joobleSearches = perSearch;
+
+  // Jooble's Saudi site has far more Saudi jobs; use it if the key is accepted there.
+  const saOk = (await search("sa.jooble.org", "", "", "Saudi site check")) > 0;
+  const saHost = saOk ? "sa.jooble.org" : "jooble.org";
+  for (const kw of SAUDI_KEYWORDS) await search(saHost, kw, saOk ? "" : "Saudi Arabia", `Saudi: ${kw || "all"} @${saHost}`);
+  for (const [kw, loc] of OTHER_SEARCHES) await search("jooble.org", kw, loc, `${loc} @jooble.org`);
+  log.requestsUsed = [...used.values()].reduce((a, b) => a + b, 0);
+  diagnostics.jooble = log;
   return all;
 }
 
@@ -321,6 +323,19 @@ async function main() {
     }
     seenKey.set(key, jobs.length);
     jobs.push(job);
+  }
+
+  // If Jooble's daily limit stopped this update, keep the Jooble jobs from the previous update.
+  if (!(report.Jooble?.found > 0)) {
+    try {
+      const prev = await getJSON("https://1324sa.github.io/director-jobs/data/jobs.json");
+      let kept = 0;
+      for (const j of prev.jobs || []) {
+        if (!String(j.s).startsWith("Jooble") || seenUrl.has(j.u) || (j.p && j.p < cutoff) || (j.d && j.d < today)) continue;
+        seenUrl.add(j.u); jobs.push(j); kept++;
+      }
+      diagnostics.joobleKeptFromLastUpdate = kept;
+    } catch { /* first run or site unreachable */ }
   }
 
   const regionRank = { SA: 0, GULF: 1, REMOTE: 2, INTL: 3 };
