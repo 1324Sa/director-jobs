@@ -210,19 +210,20 @@ async function jooble() {
   for (const location of JOOBLE_SEARCHES) {
     const cc = Object.entries(JOOBLE_HOSTS).find(([k]) => location.includes(k))?.[1];
     const hosts = [
-      ...(cc && countryKeys[cc] ? [[`${cc}.jooble.org`, countryKeys[cc]]] : []),
+      ...(cc && countryKeys[cc] ? [[`${cc}.jooble.org`, countryKeys[cc]], ["jooble.org", countryKeys[cc]]] : []),
       ...(mainKey ? [["jooble.org", mainKey]] : []),
     ];
     let got = 0;
     for (const [host, key] of hosts) {
-      for (let page = 1; page <= 5; page++) {
+      for (let page = 1; page <= 3; page++) {
         let j;
+        await new Promise((r) => setTimeout(r, 700)); // stay under Jooble's rate limit
         try {
           j = await getJSON(`https://${host}/api/${key}`, {
             method: "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ keywords: "", location, page: String(page) }),
           });
-        } catch (e) { perSearch[`${location} @${host}`] = String(e.message); break; }
+        } catch (e) { perSearch[`${location} @${host}${key === mainKey ? "" : " (country key)"}`] = String(e.message); break; }
         const jobs = j.jobs || [];
         for (const x of jobs) all.push({
           t: x.title, c: x.company, l: x.location || location, p: x.updated, u: x.link,
@@ -231,7 +232,7 @@ async function jooble() {
         got += jobs.length;
         if (jobs.length < 20) break;
       }
-      if (got) { perSearch[location] = `${got} @${host}`; break; }
+      if (got) { perSearch[location] = `${got} @${host}${key === mainKey ? "" : " (country key)"}`; break; }
     }
     if (!got && !perSearch[location]) perSearch[location] = 0;
   }
