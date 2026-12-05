@@ -17,6 +17,7 @@ const env = process.env;
 
 const report = {}; // source -> { ok, count, rejected, error }
 const rejectedSamples = [];
+const diagnostics = {};
 
 async function getJSON(url, opts = {}) {
   const res = await fetch(url, {
@@ -192,30 +193,44 @@ async function themuse() {
 
 // Optional, needs a free key: wide coverage of Saudi Arabia, the Gulf and other countries.
 const JOOBLE_SEARCHES = [
-  ["sa", "Saudi Arabia"], ["sa", "Riyadh"], ["sa", "Jeddah"], ["sa", "Dammam"], ["sa", "Khobar"],
-  ["sa", "Makkah"], ["sa", "Madinah"], ["sa", "Jubail"], ["sa", "Tabuk"], ["sa", "Abha"],
-  ["ae", "Dubai"], ["ae", "Abu Dhabi"], ["qa", "Doha"], ["kw", "Kuwait"], ["bh", "Bahrain"], ["om", "Muscat"],
-  ["", "London"], ["", "Toronto"], ["", "Berlin"], ["", "Sydney"],
+  "Saudi Arabia", "Riyadh, Saudi Arabia", "Jeddah, Saudi Arabia", "Dammam, Saudi Arabia", "Khobar, Saudi Arabia",
+  "Makkah, Saudi Arabia", "Madinah, Saudi Arabia", "Jubail, Saudi Arabia", "Tabuk, Saudi Arabia", "Abha, Saudi Arabia",
+  "Dubai", "Abu Dhabi", "Doha, Qatar", "Kuwait", "Bahrain", "Muscat, Oman",
+  "London", "Toronto", "Berlin", "Sydney",
 ];
+// The key may be tied to one Jooble country site, so each search tries the main site first, then the country site.
+const JOOBLE_HOSTS = { "Saudi": "sa", "Dubai": "ae", "Abu Dhabi": "ae", "Qatar": "qa", "Kuwait": "kw", "Bahrain": "bh", "Oman": "om" };
 async function jooble() {
   const key = env.JOOBLE_API_KEY;
   if (!key) throw new Error("skipped: add a JOOBLE_API_KEY secret to enable");
   const all = [];
-  for (const [cc, location] of JOOBLE_SEARCHES) {
-    for (let page = 1; page <= 3; page++) {
-      const host = cc ? `${cc}.jooble.org` : "jooble.org";
-      const j = await getJSON(`https://${host}/api/${key}`, {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ keywords: "", location, page: String(page) }),
-      }).catch(() => ({}));
-      const jobs = j.jobs || [];
-      for (const x of jobs) all.push({
-        t: x.title, c: x.company, l: x.location || location, p: x.updated, u: x.link,
-        s: x.source ? `Jooble · ${x.source}` : "Jooble", tyHint: x.type, sal: x.salary, text: x.snippet,
-      });
-      if (jobs.length < 20) break;
+  const perSearch = {};
+  for (const location of JOOBLE_SEARCHES) {
+    const cc = Object.entries(JOOBLE_HOSTS).find(([k]) => location.includes(k))?.[1];
+    const hosts = ["jooble.org", ...(cc ? [`${cc}.jooble.org`] : [])];
+    let got = 0;
+    for (const host of hosts) {
+      for (let page = 1; page <= 5; page++) {
+        let j;
+        try {
+          j = await getJSON(`https://${host}/api/${key}`, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ keywords: "", location, page: String(page) }),
+          });
+        } catch (e) { perSearch[`${location} @${host}`] = String(e.message); break; }
+        const jobs = j.jobs || [];
+        for (const x of jobs) all.push({
+          t: x.title, c: x.company, l: x.location || location, p: x.updated, u: x.link,
+          s: x.source ? `Jooble · ${x.source}` : "Jooble", tyHint: x.type, sal: x.salary, text: x.snippet,
+        });
+        got += jobs.length;
+        if (jobs.length < 20) break;
+      }
+      if (got) { perSearch[location] = `${got} @${host}`; break; }
     }
+    if (!got && !perSearch[location]) perSearch[location] = 0;
   }
+  diagnostics.joobleSearches = perSearch;
   return all;
 }
 
@@ -309,8 +324,8 @@ async function main() {
   const meta = { updated: new Date().toISOString(), total: jobs.length, byRegion: counts };
   await mkdir(OUT_DIR, { recursive: true });
   await writeFile(new URL("jobs.json", OUT_DIR), JSON.stringify({ ...meta, jobs }));
-  await writeFile(new URL("sources.json", OUT_DIR), JSON.stringify({ ...meta, sources: report, rejected, rejectedSamples }, null, 1));
-  console.log(JSON.stringify({ ...meta, sources: report, rejected }, null, 1));
+  await writeFile(new URL("sources.json", OUT_DIR), JSON.stringify({ ...meta, sources: report, rejected, diagnostics, rejectedSamples }, null, 1));
+  console.log(JSON.stringify({ ...meta, sources: report, rejected, diagnostics }, null, 1));
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });
