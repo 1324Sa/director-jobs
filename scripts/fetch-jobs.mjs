@@ -195,8 +195,9 @@ async function themuse() {
 // Jooble's free key allows 100 requests a day. The site updates 4 times a day, so each update
 // spends at most JOOBLE_BUDGET requests per key and stops a key as soon as Jooble says the limit is reached.
 const JOOBLE_BUDGET = 20;
-const SAUDI_KEYWORDS = ["", "engineer", "nurse", "accountant", "sales", "teacher", "driver", "IT",
-  "customer service", "manager", "technician", "administrative"];
+// On Jooble's Saudi site the search must name something (an empty search is rejected), so use cities and fields.
+const SAUDI_SEARCHES = [["", "Riyadh"], ["", "Jeddah"], ["", "Dammam"], ["", "Khobar"], ["", "Makkah"], ["", "Madinah"],
+  ["engineer", ""], ["nurse", ""], ["accountant", ""], ["sales", ""], ["teacher", ""], ["driver", ""]];
 const OTHER_SEARCHES = [["", "Dubai"], ["", "Doha, Qatar"], ["", "Kuwait"], ["", "London"], ["", "Toronto"], ["", "Berlin"], ["", "Sydney"]];
 
 async function jooble() {
@@ -233,9 +234,12 @@ async function jooble() {
   }
 
   // Jooble's Saudi site has far more Saudi jobs; use it if the key is accepted there.
-  const saOk = (await search("sa.jooble.org", "", "", "Saudi site check")) > 0;
+  const saOk = (await search("sa.jooble.org", "", "Riyadh", "Saudi: Riyadh @sa.jooble.org")) > 0;
   const saHost = saOk ? "sa.jooble.org" : "jooble.org";
-  for (const kw of SAUDI_KEYWORDS) await search(saHost, kw, saOk ? "" : "Saudi Arabia", `Saudi: ${kw || "all"} @${saHost}`);
+  for (const [kw, loc] of SAUDI_SEARCHES.slice(saOk ? 1 : 0)) {
+    const location = saOk ? loc : [loc, "Saudi Arabia"].filter(Boolean).join(", ");
+    await search(saHost, kw, location, `Saudi: ${kw || loc} @${saHost}`);
+  }
   for (const [kw, loc] of OTHER_SEARCHES) await search("jooble.org", kw, loc, `${loc} @jooble.org`);
   log.requestsUsed = [...used.values()].reduce((a, b) => a + b, 0);
   diagnostics.jooble = log;
