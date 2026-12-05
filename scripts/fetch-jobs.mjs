@@ -107,7 +107,8 @@ async function workable(slug) {
 
 async function smartrecruiters(slug) {
   const j = await getJSON(`https://api.smartrecruiters.com/v1/companies/${slug}/postings?limit=100`);
-  return (j.content || []).map((x) => ({
+  // SmartRecruiters answers for unknown names too, so keep only postings from the company itself.
+  return (j.content || []).filter((x) => (x.company?.identifier || "").toLowerCase() === slug.toLowerCase()).map((x) => ({
     t: x.name, c: x.company?.name || slug,
     l: x.location?.fullLocation || [x.location?.city, x.location?.country?.toUpperCase()].filter(Boolean).join(", "),
     remote: x.location?.remote, p: x.releasedDate,
@@ -282,7 +283,7 @@ async function main() {
     try { job = make(raw); } catch { continue; }
     const reason = looksLikeScam(job, job._text) ||
       (job.d && job.d < today ? "deadline passed" : null) ||
-      (job.p && job.p < cutoff ? "older than 60 days" : null);
+      (!job.v && job.p && job.p < cutoff ? "older than 60 days" : null); // employer boards only list open jobs
     if (reason) {
       rejected[reason.split(":")[0]] = (rejected[reason.split(":")[0]] || 0) + 1;
       if (rejectedSamples.length < 40 && reason.startsWith("scam")) rejectedSamples.push({ t: job.t, c: job.c, s: job.s, reason });
