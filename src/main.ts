@@ -8,8 +8,11 @@ type Job = {
   ty: string; rm: 0 | 1; cat: string; p: string | null; d: string | null; u: string; s: string; v: 0 | 1; sal?: string;
 };
 type Data = { updated: string; total: number; jobs: Job[] };
+type Employer = { g: string; en: string; ar: string; url: string; note?: string; noteAr?: string };
+type Employers = { groups: { id: string; en: string; ar: string }[]; employers: Employer[] };
 
 const LIVE_URL = "https://1324sa.github.io/director-jobs/data/";
+const LIVE_ROOT = "https://1324sa.github.io/director-jobs/";
 const native = Capacitor.isNativePlatform();
 const PAGE = 40;
 
@@ -39,6 +42,9 @@ const state = {
   saved: new Set<string>(store.get<string[]>("dj.saved", [])),
   savedJobs: store.get<Record<string, Job>>("dj.savedJobs", {}),
   shown: PAGE,
+  view: store.get<"jobs" | "employers">("dj.view", "jobs"),
+  employers: null as Employers | null,
+  eq: "",
 };
 
 let S: Strings = STRINGS[state.lang];
@@ -69,6 +75,16 @@ async function load() {
   }
   state.error = true;
   render();
+}
+
+async function loadEmployers() {
+  const urls = native ? [LIVE_ROOT + "employers.json", "./employers.json"] : ["./employers.json", LIVE_ROOT + "employers.json"];
+  for (const u of urls) {
+    try {
+      const d = (await fetchJSON(u)) as Employers;
+      if (d && Array.isArray(d.employers)) { state.employers = d; render(); return; }
+    } catch { /* try next */ }
+  }
 }
 
 // ---------- filtering ----------
@@ -155,6 +171,39 @@ function options(values: string[], current: string, label: string, name: (v: str
   return `<option value="">${label}</option>` + values.map((v) => `<option value="${esc(v)}" ${v === current ? "selected" : ""}>${esc(name(v))}</option>`).join("");
 }
 
+function employersView() {
+  const d = state.employers;
+  if (!d) return `<div class="state"><div class="spinner"></div>${S.loading}</div>`;
+  const q = state.eq.trim().toLowerCase();
+  const ar = state.lang === "ar";
+  const match = (e: Employer) => !q || `${e.en} ${e.ar} ${e.note || ""} ${e.noteAr || ""}`.toLowerCase().includes(q);
+  const blocks = d.groups.map((g) => {
+    const list = d.employers.filter((e) => e.g === g.id && match(e));
+    if (!list.length) return "";
+    return `
+    <section class="emp-group">
+      <h2>${esc(ar ? g.ar : g.en)}</h2>
+      <div class="emp-grid">
+        ${list.map((e) => `
+        <a class="emp" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer" data-apply="emp">
+          <div class="emp-name">${esc(ar ? e.ar : e.en)}<span>${esc(ar ? e.en : e.ar)}</span></div>
+          ${e.note ? `<p>${esc(ar ? e.noteAr || e.note : e.note)}</p>` : ""}
+          <div class="emp-link">${S.openCareers} ↗</div>
+        </a>`).join("")}
+      </div>
+    </section>`;
+  }).join("");
+  return `
+  <section class="controls emp-controls">
+    <p class="emp-intro">${S.empIntro}</p>
+    <div class="searchbox">
+      <span aria-hidden="true">⌕</span>
+      <input id="eq" type="search" placeholder="${S.empSearch}" value="${esc(state.eq)}" autocomplete="off" />
+    </div>
+  </section>
+  <main class="emp-list">${blocks || `<div class="state">${S.empNone}</div>`}</main>`;
+}
+
 function render() {
   S = STRINGS[state.lang];
   document.documentElement.lang = state.lang;
@@ -195,7 +244,11 @@ function render() {
       <button class="btn ghost" id="lang">${state.lang === "ar" ? "EN" : "عربي"}</button>
     </div>
   </header>
-
+  <nav class="tabs" role="tablist">
+    <button class="tab ${state.view === "jobs" ? "on" : ""}" data-view="jobs" role="tab">${S.tabJobs}</button>
+    <button class="tab ${state.view === "employers" ? "on" : ""}" data-view="employers" role="tab">🏢 ${S.tabEmployers}</button>
+  </nav>
+  ${state.view === "employers" ? employersView() + '<dialog id="aboutDlg"></dialog>' : `
   <section class="controls">
     <div class="searchbox">
       <span aria-hidden="true">⌕</span>
@@ -222,7 +275,7 @@ function render() {
   </section>
 
   <main class="list">${body}</main>
-  <dialog id="aboutDlg"></dialog>`;
+  <dialog id="aboutDlg"></dialog>`}`;
 
   if (focusedId) {
     const el = document.getElementById(focusedId) as HTMLInputElement | null;
@@ -265,6 +318,7 @@ function toggleSave(id: string) {
 let qTimer: number | undefined;
 app.addEventListener("input", (e) => {
   const t = e.target as HTMLInputElement;
+  if (t.id === "eq") { state.eq = t.value; render(); return; }
   if (t.id === "q") {
     clearTimeout(qTimer);
     qTimer = window.setTimeout(() => { state.q = t.value; state.shown = PAGE; render(); }, 180);
@@ -286,7 +340,12 @@ app.addEventListener("change", (e) => {
 app.addEventListener("click", async (e) => {
   const el = (e.target as HTMLElement).closest("button, a") as HTMLElement | null;
   if (!el) return;
-  if (el.dataset.region) {
+  if (el.dataset.view) {
+    state.view = el.dataset.view as "jobs" | "employers";
+    store.set("dj.view", state.view);
+    if (state.view === "employers" && !state.employers) loadEmployers();
+    render(); window.scrollTo({ top: 0 });
+  } else if (el.dataset.region) {
     state.region = el.dataset.region; state.savedOnly = false; state.city = ""; state.shown = PAGE;
     store.set("dj.region", state.region); render(); window.scrollTo({ top: 0 });
   } else if (el.id === "savedTab") { state.savedOnly = !state.savedOnly; state.shown = PAGE; render(); }
@@ -303,4 +362,5 @@ app.addEventListener("click", async (e) => {
 
 if (!native && "serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
 load();
+if (state.view === "employers") loadEmployers();
 setInterval(() => { if (document.visibilityState === "visible") load(); }, 30 * 60 * 1000);

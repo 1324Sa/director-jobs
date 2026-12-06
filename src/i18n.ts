@@ -29,6 +29,11 @@ const en = {
   ],
   sourceReport: "Sources in the latest update",
   close: "Close", fields: "Field", type: "Type",
+  tabJobs: "Jobs", tabEmployers: "Major employers",
+  empIntro: "Big Saudi employers that post jobs only on their own careers sites. Tap a company to open its official careers page.",
+  empSearch: "Search companies…",
+  openCareers: "Careers page",
+  empNone: "No companies match.",
   catNames: {} as Record<string, string>,
   typeNames: {} as Record<string, string>,
 };
@@ -63,6 +68,11 @@ const ar: typeof en = {
   ],
   sourceReport: "المصادر في آخر تحديث",
   close: "إغلاق", fields: "المجال", type: "النوع",
+  tabJobs: "الوظائف", tabEmployers: "كبرى الشركات",
+  empIntro: "شركات وجهات سعودية كبرى تنشر وظائفها في مواقعها الرسمية فقط. اضغط على الشركة لفتح صفحة التوظيف الرسمية.",
+  empSearch: "ابحث عن شركة…",
+  openCareers: "صفحة التوظيف",
+  empNone: "لا توجد شركات مطابقة.",
   catNames: {
     "Software & IT": "البرمجة وتقنية المعلومات", Healthcare: "الرعاية الصحية", Engineering: "الهندسة",
     Education: "التعليم", Sales: "المبيعات", "Marketing & Media": "التسويق والإعلام",

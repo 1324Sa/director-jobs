@@ -1,0 +1,44 @@
+{
+  "_note": "Major employers that hire through their own careers sites. Edit this file to add or change companies; the app picks up changes on the next website update, with no app reinstall needed.",
+  "groups": [
+    { "id": "portal", "en": "National job portal", "ar": "المنصة الوطنية للتوظيف" },
+    { "id": "tech", "en": "Technology & telecom", "ar": "التقنية والاتصالات" },
+    { "id": "gov", "en": "Government & national projects", "ar": "الجهات الحكومية والمشاريع الوطنية" },
+    { "id": "energy", "en": "Energy & industry", "ar": "الطاقة والصناعة" },
+    { "id": "bank", "en": "Banking & finance", "ar": "البنوك والمالية" },
+    { "id": "aviation", "en": "Aviation", "ar": "الطيران" }
+  ],
+  "employers": [
+    { "g": "portal", "en": "Jadarat", "ar": "جدارات", "url": "https://jadarat.sa/",
+      "note": "Government and private-sector jobs for Saudi nationals. Sign in with Nafath.", "noteAr": "وظائف القطاعين الحكومي والخاص للسعوديين. الدخول عبر نفاذ." },
+
+    { "g": "tech", "en": "stc", "ar": "إس تي سي", "url": "https://careers.stc.com.sa/" },
+    { "g": "tech", "en": "Mobily", "ar": "موبايلي", "url": "https://careers.mobily.com.sa/en/job-search-results/" },
+    { "g": "tech", "en": "Elm", "ar": "علم", "url": "https://career.elm.sa/elm",
+      "note": "Experienced, fresh-graduate, part-time and co-op roles.", "noteAr": "وظائف لذوي الخبرة وحديثي التخرج ودوام جزئي وتدريب تعاوني." },
+
+    { "g": "gov", "en": "SDAIA", "ar": "سدايا", "url": "https://careers.sdaia.gov.sa/jobs", "note": "Saudi Data & AI Authority.", "noteAr": "الهيئة السعودية للبيانات والذكاء الاصطناعي." },
+    { "g": "gov", "en": "Ministry of Communications and IT (MCIT)", "ar": "وزارة الاتصالات وتقنية المعلومات", "url": "https://careers.mcit.gov.sa/en/" },
+    { "g": "gov", "en": "Public Investment Fund (PIF)", "ar": "صندوق الاستثمارات العامة", "url": "https://www.pif.gov.sa/en/careers",
+      "note": "Includes the Graduate Development Program for recent Saudi graduates.", "noteAr": "يشمل برنامج تطوير الخريجين لحديثي التخرج السعوديين." },
+    { "g": "gov", "en": "NEOM", "ar": "نيوم", "url": "https://www.neom.com/en-us/careers/" },
+    { "g": "gov", "en": "ROSHN", "ar": "روشن", "url": "https://roshn.sa/careers" },
+
+    { "g": "energy", "en": "Aramco", "ar": "أرامكو", "url": "https://www.aramco.com/en/careers/for-saudi-applicants",
+      "note": "Separate routes for graduates and experienced applicants, plus student programs.", "noteAr": "مساران للخريجين وذوي الخبرة، إضافة إلى برامج الطلاب." },
+    { "g": "energy", "en": "SABIC", "ar": "سابك", "url": "https://www.sabic.com/en/careers",
+      "note": "Co-op training and early-career programs for Saudi students and graduates.", "noteAr": "تدريب تعاوني وبرامج بداية المسيرة للطلاب والخريجين السعوديين." },
+    { "g": "energy", "en": "Saudi Electricity Company (SEC)", "ar": "الشركة السعودية للكهرباء", "url": "https://jobs.se.com.sa/" },
+    { "g": "energy", "en": "ACWA Power", "ar": "أكوا باور", "url": "https://careers.acwapower.com/" },
+
+    { "g": "bank", "en": "Al Rajhi Bank", "ar": "مصرف الراجحي", "url": "https://careers.alrajhibank.com.sa/",
+      "note": "Runs a Graduate Development Program.", "noteAr": "لديه برنامج تطوير الخريجين." },
+    { "g": "bank", "en": "Riyad Bank", "ar": "بنك الرياض", "url": "https://careers.riyadbank.com/",
+      "note": "Fursan Al Riyad program for fresh graduates.", "noteAr": "برنامج فرسان الرياض لحديثي التخرج." },
+    { "g": "bank", "en": "SAB", "ar": "البنك السعودي الأول", "url": "https://www.sab.com/en/about-us/careers/",
+      "note": "Student and graduate programs.", "noteAr": "برامج للطلاب والخريجين." },
+
+    { "g": "aviation", "en": "Riyadh Air", "ar": "طيران الرياض", "url": "https://careers-riyadhair.icims.com/jobs" },
+    { "g": "aviation", "en": "Saudia", "ar": "السعودية", "url": "https://careers.saudia.com/" }
+  ]
+}
