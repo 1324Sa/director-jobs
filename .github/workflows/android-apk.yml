@@ -32,7 +32,7 @@ jobs:
           npm ci
           # Bundle a starter copy of the jobs list; the app downloads the fresh list on every launch.
           curl -fsSL https://1324sa.github.io/director-jobs/data/jobs.json -o public/data/jobs.json || node scripts/fetch-jobs.mjs || true
-          npm run build
+          APK_RUN=${{ github.run_number }} npm run build
           npx cap sync android
 
       - name: Prepare signing key

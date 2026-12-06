@@ -371,4 +371,39 @@ app.addEventListener("click", async (e) => {
 if (!native && "serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
 load();
 loadSections();
-setInterval(() => { if (document.visibilityState === "visible") load(); }, 30 * 60 * 1000);
+
+// ---------- automatic refresh ----------
+// New jobs are published every 6 hours. The app fetches them on start, every 30 minutes while open,
+// and whenever it comes back to the screen (e.g. reopening it from the phone's recent apps).
+let lastRefresh = Date.now();
+function refresh(force = false) {
+  if (!force && Date.now() - lastRefresh < 5 * 60 * 1000) return;
+  lastRefresh = Date.now();
+  load();
+  loadSections();
+}
+setInterval(() => { if (document.visibilityState === "visible") refresh(true); }, 30 * 60 * 1000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refresh(); });
+window.addEventListener("focus", () => refresh());
+
+// ---------- new app version notice (Android) ----------
+// New jobs never need a reinstall; only changes to the app itself do. When a newer APK is published, a banner offers it.
+declare const __APP_RUN__: number;
+async function checkAppUpdate() {
+  if (!native || !__APP_RUN__) return;
+  try {
+    const res = await fetch("https://api.github.com/repos/1324Sa/director-jobs/releases/latest", { headers: { Accept: "application/vnd.github+json" } });
+    if (!res.ok) return;
+    const rel = await res.json();
+    const latest = Number(String(rel.tag_name || "").split(".").pop());
+    if (latest > __APP_RUN__) {
+      const bar = document.createElement("a");
+      bar.className = "update-bar";
+      bar.href = "https://github.com/1324Sa/director-jobs/releases/latest/download/DirectorJobs.apk";
+      bar.textContent = state.lang === "ar" ? "يتوفر إصدار جديد من التطبيق — اضغط للتحديث" : "A new version of the app is available — tap to update";
+      bar.addEventListener("click", (e) => { e.preventDefault(); Browser.open({ url: bar.href, toolbarColor: "#0a0c10" }); });
+      document.body.prepend(bar);
+    }
+  } catch { /* offline */ }
+}
+checkAppUpdate();

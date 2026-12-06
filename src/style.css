@@ -166,3 +166,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .65); }
 /* tabs wrap into a grid so every section stays visible on narrow screens */
 .tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); overflow: visible; }
 @media (max-width: 560px) { .tabs { grid-template-columns: 1fr 1fr; } }
+.update-bar {
+  display: block; text-align: center; background: var(--accent); color: var(--accent-ink); font-weight: 700; text-decoration: none;
+  padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+}

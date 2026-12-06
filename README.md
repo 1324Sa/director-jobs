@@ -8,6 +8,7 @@ Real job openings in Saudi Arabia and abroad, in one dark-themed app, with a dir
 ## What it does
 - Lists every job with title, company, location (Saudi city when known), type, field, date posted and the application deadline when the source gives one.
 - Filters: Saudi Arabia / Gulf / Remote / Worldwide, city, field, job type, "employer sites only", and saved jobs. Search works in English and Arabic; the interface switches between English and Arabic.
+- Updates itself: a new jobs list is published every 6 hours; the app fetches it when it opens, when you switch back to it, and every 30 minutes while open. When a newer APK is released, the Android app shows a banner to update.
 - **Apply** opens the posting's own application page. On Android it opens in a Chrome tab, so you stay signed in to sites you already use.
 
 ## Where the jobs come from
