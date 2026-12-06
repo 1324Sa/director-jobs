@@ -34,6 +34,7 @@ const en = {
   empSearch: "Search companies…",
   openCareers: "Careers page",
   empNone: "No companies match.",
+  openSite: "Company website", inFeed: "Its jobs are also in the Jobs tab",
   catNames: {} as Record<string, string>,
   typeNames: {} as Record<string, string>,
 };
@@ -73,6 +74,7 @@ const ar: typeof en = {
   empSearch: "ابحث عن شركة…",
   openCareers: "صفحة التوظيف",
   empNone: "لا توجد شركات مطابقة.",
+  openSite: "الموقع الرسمي", inFeed: "وظائفها موجودة أيضاً في تبويب الوظائف",
   catNames: {
     "Software & IT": "البرمجة وتقنية المعلومات", Healthcare: "الرعاية الصحية", Engineering: "الهندسة",
     Education: "التعليم", Sales: "المبيعات", "Marketing & Media": "التسويق والإعلام",

@@ -8,8 +8,9 @@ type Job = {
   ty: string; rm: 0 | 1; cat: string; p: string | null; d: string | null; u: string; s: string; v: 0 | 1; sal?: string;
 };
 type Data = { updated: string; total: number; jobs: Job[] };
-type Employer = { g: string; en: string; ar: string; url: string; note?: string; noteAr?: string };
-type Employers = { groups: { id: string; en: string; ar: string }[]; employers: Employer[] };
+type Employer = { g: string; en: string; ar: string; url: string; note?: string; noteAr?: string; kind?: "site"; feed?: boolean };
+type Section = { id: string; en: string; ar: string; icon?: string; intro?: string; introAr?: string;
+  groups: { id: string; en: string; ar: string }[]; employers: Employer[] };
 
 const LIVE_URL = "https://1324sa.github.io/director-jobs/data/";
 const LIVE_ROOT = "https://1324sa.github.io/director-jobs/";
@@ -42,8 +43,8 @@ const state = {
   saved: new Set<string>(store.get<string[]>("dj.saved", [])),
   savedJobs: store.get<Record<string, Job>>("dj.savedJobs", {}),
   shown: PAGE,
-  view: store.get<"jobs" | "employers">("dj.view", "jobs"),
-  employers: null as Employers | null,
+  view: store.get<string>("dj.view", "jobs"),
+  sections: null as Section[] | null,
   eq: "",
 };
 
@@ -77,12 +78,17 @@ async function load() {
   render();
 }
 
-async function loadEmployers() {
-  const urls = native ? [LIVE_ROOT + "employers.json", "./employers.json"] : ["./employers.json", LIVE_ROOT + "employers.json"];
-  for (const u of urls) {
+async function loadSections() {
+  const tries: [string, (d: any) => Section[] | null][] = [];
+  const dir = (d: any) => (Array.isArray(d?.sections) ? d.sections : null);
+  const legacy = (d: any) => (Array.isArray(d?.employers) ? [{ id: "employers", en: "Major employers", ar: "كبرى الشركات", icon: "🏢", groups: d.groups, employers: d.employers }] : null);
+  const roots = native ? [LIVE_ROOT, "./"] : ["./", LIVE_ROOT];
+  for (const r of roots) tries.push([r + "directory.json", dir]);
+  for (const r of roots) tries.push([r + "employers.json", legacy]);
+  for (const [u, pick] of tries) {
     try {
-      const d = (await fetchJSON(u)) as Employers;
-      if (d && Array.isArray(d.employers)) { state.employers = d; render(); return; }
+      const secs = pick(await fetchJSON(u));
+      if (secs && secs.length) { state.sections = secs; render(); return; }
     } catch { /* try next */ }
   }
 }
@@ -171,8 +177,8 @@ function options(values: string[], current: string, label: string, name: (v: str
   return `<option value="">${label}</option>` + values.map((v) => `<option value="${esc(v)}" ${v === current ? "selected" : ""}>${esc(name(v))}</option>`).join("");
 }
 
-function employersView() {
-  const d = state.employers;
+function sectionView() {
+  const d = state.sections?.find((x) => x.id === state.view);
   if (!d) return `<div class="state"><div class="spinner"></div>${S.loading}</div>`;
   const q = state.eq.trim().toLowerCase();
   const ar = state.lang === "ar";
@@ -188,14 +194,15 @@ function employersView() {
         <a class="emp" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer" data-apply="emp">
           <div class="emp-name">${esc(ar ? e.ar : e.en)}<span>${esc(ar ? e.en : e.ar)}</span></div>
           ${e.note ? `<p>${esc(ar ? e.noteAr || e.note : e.note)}</p>` : ""}
-          <div class="emp-link">${S.openCareers} ↗</div>
+          ${e.feed ? `<span class="emp-feed">✔ ${S.inFeed}</span>` : ""}
+          <div class="emp-link">${e.kind === "site" ? S.openSite : S.openCareers} ↗</div>
         </a>`).join("")}
       </div>
     </section>`;
   }).join("");
   return `
   <section class="controls emp-controls">
-    <p class="emp-intro">${S.empIntro}</p>
+    <p class="emp-intro">${esc((ar ? d.introAr : d.intro) || S.empIntro)}</p>
     <div class="searchbox">
       <span aria-hidden="true">⌕</span>
       <input id="eq" type="search" placeholder="${S.empSearch}" value="${esc(state.eq)}" autocomplete="off" />
@@ -246,9 +253,10 @@ function render() {
   </header>
   <nav class="tabs" role="tablist">
     <button class="tab ${state.view === "jobs" ? "on" : ""}" data-view="jobs" role="tab">${S.tabJobs}</button>
-    <button class="tab ${state.view === "employers" ? "on" : ""}" data-view="employers" role="tab">🏢 ${S.tabEmployers}</button>
+    ${(state.sections || [{ id: "employers", en: S.tabEmployers, ar: S.tabEmployers, icon: "🏢" } as Section]).map((x) =>
+      `<button class="tab ${state.view === x.id ? "on" : ""}" data-view="${esc(x.id)}" role="tab">${x.icon ? x.icon + " " : ""}${esc(state.lang === "ar" ? x.ar : x.en)}</button>`).join("")}
   </nav>
-  ${state.view === "employers" ? employersView() + '<dialog id="aboutDlg"></dialog>' : `
+  ${state.view !== "jobs" ? sectionView() + '<dialog id="aboutDlg"></dialog>' : `
   <section class="controls">
     <div class="searchbox">
       <span aria-hidden="true">⌕</span>
@@ -341,9 +349,9 @@ app.addEventListener("click", async (e) => {
   const el = (e.target as HTMLElement).closest("button, a") as HTMLElement | null;
   if (!el) return;
   if (el.dataset.view) {
-    state.view = el.dataset.view as "jobs" | "employers";
+    state.view = el.dataset.view;
+    state.eq = "";
     store.set("dj.view", state.view);
-    if (state.view === "employers" && !state.employers) loadEmployers();
     render(); window.scrollTo({ top: 0 });
   } else if (el.dataset.region) {
     state.region = el.dataset.region; state.savedOnly = false; state.city = ""; state.shown = PAGE;
@@ -362,5 +370,5 @@ app.addEventListener("click", async (e) => {
 
 if (!native && "serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
 load();
-if (state.view === "employers") loadEmployers();
+loadSections();
 setInterval(() => { if (document.visibilityState === "visible") load(); }, 30 * 60 * 1000);

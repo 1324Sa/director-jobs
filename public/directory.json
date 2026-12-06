@@ -1,0 +1,513 @@
+{
+ "_note": "Sections shown as tabs next to Jobs. Edit this file to add companies or whole new sections; the app picks up changes on the next website update, with no reinstall. kind=site means the link is the company's official website because no careers page was found. feed=true means its open jobs are also collected into the Jobs tab.",
+ "sections": [
+  {
+   "id": "employers",
+   "en": "Major employers",
+   "ar": "كبرى الشركات",
+   "icon": "🏢",
+   "intro": "Big Saudi employers that post jobs only on their own careers sites. Tap a company to open its official careers page.",
+   "introAr": "شركات وجهات سعودية كبرى تنشر وظائفها في مواقعها الرسمية فقط. اضغط على الشركة لفتح صفحة التوظيف الرسمية.",
+   "groups": [
+    {
+     "id": "portal",
+     "en": "National job portal",
+     "ar": "المنصة الوطنية للتوظيف"
+    },
+    {
+     "id": "tech",
+     "en": "Technology & telecom",
+     "ar": "التقنية والاتصالات"
+    },
+    {
+     "id": "gov",
+     "en": "Government & national projects",
+     "ar": "الجهات الحكومية والمشاريع الوطنية"
+    },
+    {
+     "id": "energy",
+     "en": "Energy & industry",
+     "ar": "الطاقة والصناعة"
+    },
+    {
+     "id": "bank",
+     "en": "Banking & finance",
+     "ar": "البنوك والمالية"
+    },
+    {
+     "id": "aviation",
+     "en": "Aviation",
+     "ar": "الطيران"
+    }
+   ],
+   "employers": [
+    {
+     "g": "portal",
+     "en": "Jadarat",
+     "ar": "جدارات",
+     "url": "https://jadarat.sa/",
+     "note": "Government and private-sector jobs for Saudi nationals. Sign in with Nafath.",
+     "noteAr": "وظائف القطاعين الحكومي والخاص للسعوديين. الدخول عبر نفاذ."
+    },
+    {
+     "g": "tech",
+     "en": "stc",
+     "ar": "إس تي سي",
+     "url": "https://careers.stc.com.sa/"
+    },
+    {
+     "g": "tech",
+     "en": "Mobily",
+     "ar": "موبايلي",
+     "url": "https://careers.mobily.com.sa/en/job-search-results/"
+    },
+    {
+     "g": "tech",
+     "en": "Elm",
+     "ar": "علم",
+     "url": "https://career.elm.sa/elm",
+     "note": "Experienced, fresh-graduate, part-time and co-op roles.",
+     "noteAr": "وظائف لذوي الخبرة وحديثي التخرج ودوام جزئي وتدريب تعاوني."
+    },
+    {
+     "g": "gov",
+     "en": "SDAIA",
+     "ar": "سدايا",
+     "url": "https://careers.sdaia.gov.sa/jobs",
+     "note": "Saudi Data & AI Authority.",
+     "noteAr": "الهيئة السعودية للبيانات والذكاء الاصطناعي."
+    },
+    {
+     "g": "gov",
+     "en": "Ministry of Communications and IT (MCIT)",
+     "ar": "وزارة الاتصالات وتقنية المعلومات",
+     "url": "https://careers.mcit.gov.sa/en/"
+    },
+    {
+     "g": "gov",
+     "en": "Public Investment Fund (PIF)",
+     "ar": "صندوق الاستثمارات العامة",
+     "url": "https://www.pif.gov.sa/en/careers",
+     "note": "Includes the Graduate Development Program for recent Saudi graduates.",
+     "noteAr": "يشمل برنامج تطوير الخريجين لحديثي التخرج السعوديين."
+    },
+    {
+     "g": "gov",
+     "en": "NEOM",
+     "ar": "نيوم",
+     "url": "https://www.neom.com/en-us/careers/"
+    },
+    {
+     "g": "gov",
+     "en": "ROSHN",
+     "ar": "روشن",
+     "url": "https://roshn.sa/careers"
+    },
+    {
+     "g": "energy",
+     "en": "Aramco",
+     "ar": "أرامكو",
+     "url": "https://www.aramco.com/en/careers/for-saudi-applicants",
+     "note": "Separate routes for graduates and experienced applicants, plus student programs.",
+     "noteAr": "مساران للخريجين وذوي الخبرة، إضافة إلى برامج الطلاب."
+    },
+    {
+     "g": "energy",
+     "en": "SABIC",
+     "ar": "سابك",
+     "url": "https://www.sabic.com/en/careers",
+     "note": "Co-op training and early-career programs for Saudi students and graduates.",
+     "noteAr": "تدريب تعاوني وبرامج بداية المسيرة للطلاب والخريجين السعوديين."
+    },
+    {
+     "g": "energy",
+     "en": "Saudi Electricity Company (SEC)",
+     "ar": "الشركة السعودية للكهرباء",
+     "url": "https://jobs.se.com.sa/"
+    },
+    {
+     "g": "energy",
+     "en": "ACWA Power",
+     "ar": "أكوا باور",
+     "url": "https://careers.acwapower.com/"
+    },
+    {
+     "g": "bank",
+     "en": "Al Rajhi Bank",
+     "ar": "مصرف الراجحي",
+     "url": "https://careers.alrajhibank.com.sa/",
+     "note": "Runs a Graduate Development Program.",
+     "noteAr": "لديه برنامج تطوير الخريجين."
+    },
+    {
+     "g": "bank",
+     "en": "Riyad Bank",
+     "ar": "بنك الرياض",
+     "url": "https://careers.riyadbank.com/",
+     "note": "Fursan Al Riyad program for fresh graduates.",
+     "noteAr": "برنامج فرسان الرياض لحديثي التخرج."
+    },
+    {
+     "g": "bank",
+     "en": "SAB",
+     "ar": "البنك السعودي الأول",
+     "url": "https://www.sab.com/en/about-us/careers/",
+     "note": "Student and graduate programs.",
+     "noteAr": "برامج للطلاب والخريجين."
+    },
+    {
+     "g": "aviation",
+     "en": "Riyadh Air",
+     "ar": "طيران الرياض",
+     "url": "https://careers-riyadhair.icims.com/jobs"
+    },
+    {
+     "g": "aviation",
+     "en": "Saudia",
+     "ar": "السعودية",
+     "url": "https://careers.saudia.com/"
+    }
+   ]
+  },
+  {
+   "id": "tech",
+   "en": "Tech companies",
+   "ar": "شركات التقنية",
+   "icon": "💻",
+   "intro": "Saudi and global technology companies hiring in Saudi Arabia: software, data, AI, cloud, cybersecurity and networks. Each opens the company's careers page, or its official website where no careers page was found.",
+   "introAr": "شركات تقنية سعودية وعالمية توظّف في المملكة: برمجيات وبيانات وذكاء اصطناعي وحوسبة سحابية وأمن سيبراني وشبكات. كل شركة تفتح صفحة التوظيف الخاصة بها، أو موقعها الرسمي إذا لم تتوفر صفحة توظيف.",
+   "groups": [
+    {
+     "id": "ksa",
+     "en": "Saudi tech & AI companies",
+     "ar": "شركات تقنية وذكاء اصطناعي سعودية"
+    },
+    {
+     "id": "fintech",
+     "en": "Fintech",
+     "ar": "التقنية المالية"
+    },
+    {
+     "id": "startups",
+     "en": "Startups, apps & e-commerce",
+     "ar": "الشركات الناشئة والتطبيقات والتجارة الإلكترونية"
+    },
+    {
+     "id": "global",
+     "en": "Global tech companies in Saudi Arabia",
+     "ar": "شركات تقنية عالمية في المملكة"
+    }
+   ],
+   "employers": [
+    {
+     "g": "ksa",
+     "en": "Elm",
+     "ar": "علم",
+     "url": "https://career.elm.sa/elm"
+    },
+    {
+     "g": "ksa",
+     "en": "SITE (Saudi Information Technology Co.)",
+     "ar": "الشركة السعودية لتقنية المعلومات (سايت)",
+     "url": "https://site.sa",
+     "kind": "site",
+     "note": "Cybersecurity, cloud, software and data. A PIF company.",
+     "noteAr": "الأمن السيبراني والحوسبة السحابية والبرمجيات والبيانات. من شركات صندوق الاستثمارات العامة."
+    },
+    {
+     "g": "ksa",
+     "en": "Thiqah",
+     "ar": "ثقة لخدمات الأعمال",
+     "url": "https://thiqah.sa",
+     "kind": "site"
+    },
+    {
+     "g": "ksa",
+     "en": "Tahakom",
+     "ar": "تحكم",
+     "url": "https://tahakom.com",
+     "kind": "site"
+    },
+    {
+     "g": "ksa",
+     "en": "stc group companies",
+     "ar": "شركات مجموعة stc",
+     "url": "https://careers.stc.com.sa/",
+     "note": "stc's careers site also lists jobs at its tech subsidiaries.",
+     "noteAr": "موقع التوظيف في stc يعرض أيضاً وظائف شركاتها التقنية التابعة."
+    },
+    {
+     "g": "ksa",
+     "en": "Mozn",
+     "ar": "مزن",
+     "url": "https://ats.rippling.com/mozn-ai",
+     "note": "AI and data science, Riyadh.",
+     "noteAr": "الذكاء الاصطناعي وعلم البيانات، الرياض."
+    },
+    {
+     "g": "ksa",
+     "en": "Lucidya",
+     "ar": "لوسديا",
+     "url": "https://apply.workable.com/lucidya/",
+     "feed": true
+    },
+    {
+     "g": "ksa",
+     "en": "Unifonic",
+     "ar": "يونيفونك",
+     "url": "https://unifonic.recruitee.com/",
+     "feed": true
+    },
+    {
+     "g": "ksa",
+     "en": "Sela",
+     "ar": "سلا",
+     "url": "https://jobs.ashbyhq.com/sela",
+     "feed": true
+    },
+    {
+     "g": "ksa",
+     "en": "Si-Ware Systems",
+     "ar": "سي-وير سيستمز",
+     "url": "https://siwaresystems.recruitee.com/",
+     "feed": true
+    },
+    {
+     "g": "ksa",
+     "en": "Smart Technology Solutions",
+     "ar": "حلول التقنية الذكية",
+     "url": "https://apply.workable.com/smarttechsa/"
+    },
+    {
+     "g": "ksa",
+     "en": "Specialized Technical Services (STS)",
+     "ar": "الخدمات الفنية المتخصصة",
+     "url": "https://apply.workable.com/stsmiddleeast/"
+    },
+    {
+     "g": "ksa",
+     "en": "Atheer ACT",
+     "ar": "أثير",
+     "url": "https://apply.workable.com/atheer-act/"
+    },
+    {
+     "g": "ksa",
+     "en": "Tawantech",
+     "ar": "توان تك",
+     "url": "https://apply.workable.com/tawantech/"
+    },
+    {
+     "g": "ksa",
+     "en": "Master Works (Nabeh)",
+     "ar": "ماستر ووركس (نابه)",
+     "url": "https://apply.workable.com/masterworksco/"
+    },
+    {
+     "g": "ksa",
+     "en": "Adree",
+     "ar": "أدري",
+     "url": "https://apply.workable.com/adree/"
+    },
+    {
+     "g": "fintech",
+     "en": "Tamara",
+     "ar": "تمارا",
+     "url": "https://job-boards.greenhouse.io/tamara",
+     "feed": true
+    },
+    {
+     "g": "fintech",
+     "en": "Tabby",
+     "ar": "تابي",
+     "url": "https://tabby.ai",
+     "kind": "site"
+    },
+    {
+     "g": "fintech",
+     "en": "Lean Technologies",
+     "ar": "لين تكنولوجيز",
+     "url": "https://jobs.ashbyhq.com/leantech",
+     "feed": true
+    },
+    {
+     "g": "fintech",
+     "en": "Hala",
+     "ar": "هلا",
+     "url": "https://job-boards.greenhouse.io/hala",
+     "feed": true
+    },
+    {
+     "g": "startups",
+     "en": "Careem",
+     "ar": "كريم",
+     "url": "https://job-boards.greenhouse.io/careem",
+     "feed": true
+    },
+    {
+     "g": "startups",
+     "en": "Salla",
+     "ar": "سلة",
+     "url": "https://apply.workable.com/salla/",
+     "feed": true
+    },
+    {
+     "g": "startups",
+     "en": "Foodics",
+     "ar": "فودكس",
+     "url": "https://apply.workable.com/foodics/",
+     "feed": true
+    },
+    {
+     "g": "startups",
+     "en": "Ninja",
+     "ar": "نينجا",
+     "url": "https://apply.workable.com/ananinja/"
+    },
+    {
+     "g": "startups",
+     "en": "SOUM",
+     "ar": "سوم",
+     "url": "https://jobs.lever.co/soum",
+     "feed": true
+    },
+    {
+     "g": "startups",
+     "en": "Tamatem Games",
+     "ar": "تمتم",
+     "url": "https://apply.workable.com/tamatem/",
+     "feed": true
+    },
+    {
+     "g": "startups",
+     "en": "Almosafer",
+     "ar": "المسافر",
+     "url": "https://jobs.smartrecruiters.com/Almosafer",
+     "feed": true
+    },
+    {
+     "g": "startups",
+     "en": "Seera Group",
+     "ar": "مجموعة سيرا",
+     "url": "https://jobs.smartrecruiters.com/Seera",
+     "feed": true
+    },
+    {
+     "g": "startups",
+     "en": "HungerStation (Delivery Hero)",
+     "ar": "هنقرستيشن (ديليفري هيرو)",
+     "url": "https://jobs.smartrecruiters.com/DeliveryHero",
+     "note": "HungerStation jobs are listed on Delivery Hero's careers site.",
+     "noteAr": "وظائف هنقرستيشن منشورة في موقع ديليفري هيرو.",
+     "feed": true
+    },
+    {
+     "g": "global",
+     "en": "Amazon & AWS",
+     "ar": "أمازون و AWS",
+     "url": "https://www.amazon.jobs/en/search?loc_query=Saudi%20Arabia"
+    },
+    {
+     "g": "global",
+     "en": "Google",
+     "ar": "جوجل",
+     "url": "https://www.google.com/about/careers/applications/jobs/results/?location=Saudi%20Arabia"
+    },
+    {
+     "g": "global",
+     "en": "Microsoft",
+     "ar": "مايكروسوفت",
+     "url": "https://careers.microsoft.com/"
+    },
+    {
+     "g": "global",
+     "en": "Oracle",
+     "ar": "أوراكل",
+     "url": "https://careers.oracle.com/"
+    },
+    {
+     "g": "global",
+     "en": "IBM",
+     "ar": "آي بي إم",
+     "url": "https://www.ibm.com/careers"
+    },
+    {
+     "g": "global",
+     "en": "Cisco",
+     "ar": "سيسكو",
+     "url": "https://jobs.cisco.com/"
+    },
+    {
+     "g": "global",
+     "en": "SAP",
+     "ar": "ساب",
+     "url": "https://jobs.sap.com/"
+    },
+    {
+     "g": "global",
+     "en": "Huawei",
+     "ar": "هواوي",
+     "url": "https://career.huawei.com/"
+    },
+    {
+     "g": "global",
+     "en": "Dell Technologies",
+     "ar": "دِل",
+     "url": "https://jobs.dell.com/"
+    },
+    {
+     "g": "global",
+     "en": "HP",
+     "ar": "إتش بي",
+     "url": "https://jobs.hp.com/"
+    },
+    {
+     "g": "global",
+     "en": "Qualcomm",
+     "ar": "كوالكوم",
+     "url": "https://careers.qualcomm.com/"
+    },
+    {
+     "g": "global",
+     "en": "Nutanix",
+     "ar": "نوتانكس",
+     "url": "https://careers.nutanix.com/"
+    },
+    {
+     "g": "global",
+     "en": "Visa",
+     "ar": "فيزا",
+     "url": "https://corporate.visa.com/en/jobs/"
+    },
+    {
+     "g": "global",
+     "en": "Accenture",
+     "ar": "أكسنتشر",
+     "url": "https://www.accenture.com/sa-en/careers"
+    },
+    {
+     "g": "global",
+     "en": "Extreme Networks",
+     "ar": "إكستريم نتوركس",
+     "url": "https://jobs.lever.co/extremenetworks",
+     "feed": true
+    },
+    {
+     "g": "global",
+     "en": "BioCatch",
+     "ar": "بايوكاتش",
+     "url": "https://jobs.lever.co/biocatch",
+     "feed": true
+    },
+    {
+     "g": "global",
+     "en": "Lucid Motors",
+     "ar": "لوسيد موتورز",
+     "url": "https://job-boards.greenhouse.io/lucidmotors",
+     "note": "Includes its car factory at King Abdullah Economic City.",
+     "noteAr": "تشمل مصنعها في مدينة الملك عبدالله الاقتصادية.",
+     "feed": true
+    }
+   ]
+  }
+ ]
+}
