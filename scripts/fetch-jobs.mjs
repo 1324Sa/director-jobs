@@ -19,12 +19,16 @@ const report = {}; // source -> { ok, count, rejected, error }
 const rejectedSamples = [];
 const diagnostics = {};
 
-async function getJSON(url, opts = {}) {
+async function getJSON(url, opts = {}, retry = true) {
   const res = await fetch(url, {
     ...opts,
     headers: { "User-Agent": UA, Accept: "application/json", ...(opts.headers || {}) },
     signal: AbortSignal.timeout(25000),
   });
+  if (res.status === 429 && retry && !/jooble/.test(url)) { // asked to slow down: wait and try once more
+    await new Promise((r) => setTimeout(r, 3000 + Math.random() * 3000));
+    return getJSON(url, opts, false);
+  }
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }
@@ -97,13 +101,42 @@ async function ashby(slug) {
 }
 
 async function workable(slug) {
-  const j = await getJSON(`https://apply.workable.com/api/v1/widget/accounts/${slug}`);
-  return (j.jobs || []).map((x) => ({
-    t: x.title, c: j.name || slug,
-    l: [x.city, x.state, x.country].filter(Boolean).join(", ") || (x.locations || []).map((l) => [l.city, l.country].filter(Boolean).join(", ")).join(" / "),
-    remote: x.telecommuting, p: x.published_on || x.created_at, u: x.application_url || x.url,
-    s: "Workable", v: true, catHint: x.department || x.function, tyHint: x.employment_type,
-  }));
+  // Workable has two public job lists; some companies only publish one of them.
+  const widget = await getJSON(`https://apply.workable.com/api/v1/widget/accounts/${slug}`).catch(() => null);
+  if (widget?.jobs?.length) {
+    return widget.jobs.map((x) => ({
+      t: x.title, c: widget.name || slug,
+      l: [x.city, x.state, x.country].filter(Boolean).join(", ") || (x.locations || []).map((l) => [l.city, l.country].filter(Boolean).join(", ")).join(" / "),
+      remote: x.telecommuting, p: x.published_on || x.created_at, u: x.application_url || x.url,
+      s: "Workable", v: true, catHint: x.department || x.function, tyHint: x.employment_type,
+    }));
+  }
+  const out = [];
+  let token;
+  for (let page = 0; page < 10; page++) {
+    const j = await getJSON(`https://apply.workable.com/api/v3/accounts/${slug}/jobs`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query: "", location: [], department: [], worktype: [], remote: [], ...(token ? { token } : {}) }),
+    });
+    for (const x of j.results || []) {
+      if (x.state && x.state !== "published") continue;
+      const loc = x.location || x.locations?.[0] || {};
+      out.push({
+        t: x.title, c: widget?.name || slug,
+        l: [loc.city, loc.region, loc.country].filter(Boolean).join(", "),
+        remote: x.remote || x.workplace === "remote", p: x.published, s: "Workable", v: true,
+        u: `https://apply.workable.com/${slug}/j/${x.shortcode}/apply`,
+        catHint: [].concat(x.department || []).join(" "), tyHint: x.type,
+      });
+    }
+    token = j.nextPage;
+    if (!token) break;
+  }
+  if (out.length && (!widget || !widget.name)) {
+    const acct = await getJSON(`https://apply.workable.com/api/v1/accounts/${slug}`).catch(() => null);
+    if (acct?.name) for (const o of out) o.c = acct.name;
+  }
+  return out;
 }
 
 async function smartrecruiters(slug) {
@@ -295,7 +328,7 @@ async function main() {
   const employerHits = [];
   const tasks = [];
   for (const slug of slugs) for (const [ats, fn] of Object.entries(boardFns)) tasks.push({ slug, ats, fn });
-  const employerResults = await pool(tasks, 10, async ({ slug, ats, fn }) => {
+  const employerResults = await pool(tasks, 6, async ({ slug, ats, fn }) => {
     const items = await fn(slug).catch(() => []);
     if (items.length) employerHits.push(`${ats}:${slug} (${items.length})`);
     return items;
