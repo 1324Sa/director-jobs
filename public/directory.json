@@ -174,8 +174,8 @@
    "en": "Tech companies",
    "ar": "شركات التقنية",
    "icon": "💻",
-   "intro": "Saudi and global technology companies hiring in Saudi Arabia: software, data, AI, cloud, cybersecurity and networks. Each opens the company's careers page, or its official website where no careers page was found.",
-   "introAr": "شركات تقنية سعودية وعالمية توظّف في المملكة: برمجيات وبيانات وذكاء اصطناعي وحوسبة سحابية وأمن سيبراني وشبكات. كل شركة تفتح صفحة التوظيف الخاصة بها، أو موقعها الرسمي إذا لم تتوفر صفحة توظيف.",
+   "intro": "Saudi and global technology companies hiring in Saudi Arabia: software, data, AI, cloud, cybersecurity and networks. Each button opens the company's careers page.",
+   "introAr": "شركات تقنية سعودية وعالمية توظّف في المملكة: برمجيات وبيانات وذكاء اصطناعي وحوسبة سحابية وأمن سيبراني وشبكات. كل زر يفتح صفحة التوظيف الخاصة بالشركة.",
    "groups": [
     {
      "id": "ksa",
@@ -204,29 +204,6 @@
      "en": "Elm",
      "ar": "علم",
      "url": "https://career.elm.sa/elm"
-    },
-    {
-     "g": "ksa",
-     "en": "SITE (Saudi Information Technology Co.)",
-     "ar": "الشركة السعودية لتقنية المعلومات (سايت)",
-     "url": "https://site.sa",
-     "kind": "site",
-     "note": "Cybersecurity, cloud, software and data. A PIF company.",
-     "noteAr": "الأمن السيبراني والحوسبة السحابية والبرمجيات والبيانات. من شركات صندوق الاستثمارات العامة."
-    },
-    {
-     "g": "ksa",
-     "en": "Thiqah",
-     "ar": "ثقة لخدمات الأعمال",
-     "url": "https://thiqah.sa",
-     "kind": "site"
-    },
-    {
-     "g": "ksa",
-     "en": "Tahakom",
-     "ar": "تحكم",
-     "url": "https://tahakom.com",
-     "kind": "site"
     },
     {
      "g": "ksa",
@@ -314,13 +291,6 @@
      "ar": "تمارا",
      "url": "https://job-boards.greenhouse.io/tamara",
      "feed": true
-    },
-    {
-     "g": "fintech",
-     "en": "Tabby",
-     "ar": "تابي",
-     "url": "https://tabby.ai",
-     "kind": "site"
     },
     {
      "g": "fintech",
@@ -506,6 +476,106 @@
      "note": "Includes its car factory at King Abdullah Economic City.",
      "noteAr": "تشمل مصنعها في مدينة الملك عبدالله الاقتصادية.",
      "feed": true
+    }
+   ]
+  },
+  {
+   "id": "more",
+   "en": "More companies",
+   "ar": "المزيد من الشركات",
+   "icon": "🌐",
+   "intro": "Important companies whose careers page we couldn't find. Each button opens the company's official website, where you can look for its Careers or Jobs page.",
+   "introAr": "شركات مهمة لم نجد صفحة توظيف خاصة بها. كل زر يفتح الموقع الرسمي للشركة، ومنه يمكنك البحث عن صفحة التوظيف أو الوظائف.",
+   "groups": [
+    {
+     "id": "tech",
+     "en": "Tech & AI",
+     "ar": "التقنية والذكاء الاصطناعي"
+    },
+    {
+     "id": "national",
+     "en": "Telecom, banking & national companies",
+     "ar": "الاتصالات والبنوك والشركات الوطنية"
+    }
+   ],
+   "employers": [
+    {
+     "g": "tech",
+     "en": "HUMAIN",
+     "ar": "هيوماين",
+     "url": "https://humain.ai",
+     "kind": "site",
+     "note": "Saudi AI company: data centers, cloud, AI models (ALLaM).",
+     "noteAr": "شركة سعودية للذكاء الاصطناعي: مراكز بيانات وحوسبة سحابية ونماذج ذكاء اصطناعي (علّام)."
+    },
+    {
+     "g": "tech",
+     "en": "SITE (Saudi Information Technology Co.)",
+     "ar": "الشركة السعودية لتقنية المعلومات (سايت)",
+     "url": "https://site.sa",
+     "kind": "site",
+     "note": "Cybersecurity, cloud, software and data.",
+     "noteAr": "الأمن السيبراني والحوسبة السحابية والبرمجيات والبيانات."
+    },
+    {
+     "g": "tech",
+     "en": "Thiqah",
+     "ar": "ثقة لخدمات الأعمال",
+     "url": "https://thiqah.sa",
+     "kind": "site"
+    },
+    {
+     "g": "tech",
+     "en": "Tahakom",
+     "ar": "تحكم",
+     "url": "https://www.tahakom.com",
+     "kind": "site",
+     "note": "Smart mobility and traffic-safety technology.",
+     "noteAr": "تقنيات التنقل الذكي والسلامة المرورية."
+    },
+    {
+     "g": "tech",
+     "en": "Intelmatix",
+     "ar": "إنتلماتكس",
+     "url": "https://intelmatix.ai",
+     "kind": "site",
+     "note": "Enterprise AI, Riyadh.",
+     "noteAr": "ذكاء اصطناعي للمؤسسات، الرياض."
+    },
+    {
+     "g": "tech",
+     "en": "Tabby",
+     "ar": "تابي",
+     "url": "https://tabby.ai/en-SA",
+     "kind": "site"
+    },
+    {
+     "g": "national",
+     "en": "Zain KSA",
+     "ar": "زين السعودية",
+     "url": "https://sa.zain.com",
+     "kind": "site"
+    },
+    {
+     "g": "national",
+     "en": "Saudi National Bank (SNB)",
+     "ar": "البنك الأهلي السعودي",
+     "url": "https://www.alahli.com",
+     "kind": "site"
+    },
+    {
+     "g": "national",
+     "en": "Red Sea Global",
+     "ar": "البحر الأحمر الدولية",
+     "url": "https://www.redseaglobal.com/en/",
+     "kind": "site"
+    },
+    {
+     "g": "national",
+     "en": "Ma'aden",
+     "ar": "معادن",
+     "url": "https://www.maaden.com.sa",
+     "kind": "site"
     }
    ]
   }
