@@ -198,7 +198,9 @@ const JOOBLE_BUDGET = 20;
 // On Jooble's Saudi site the search must name something (an empty search is rejected), so use cities and fields.
 const SAUDI_SEARCHES = [["", "Riyadh"], ["", "Jeddah"], ["", "Dammam"], ["", "Khobar"], ["", "Makkah"], ["", "Madinah"],
   ["engineer", ""], ["nurse", ""], ["accountant", ""], ["sales", ""], ["teacher", ""], ["driver", ""]];
-const OTHER_SEARCHES = [["", "Dubai"], ["", "Doha, Qatar"], ["", "Kuwait"], ["", "London"], ["", "Toronto"], ["", "Berlin"], ["", "Sydney"]];
+const OTHER_SEARCHES = [["", "Kuwait"], ["", "London"], ["", "Manchester"], ["", "Toronto"], ["", "Vancouver"], ["", "Berlin"],
+  ["", "Munich"], ["", "Sydney"], ["", "Melbourne"], ["", "Dublin"], ["", "Amsterdam"], ["", "Singapore"], ["", "Auckland"],
+  ["", "Kuala Lumpur"], ["", "Istanbul"], ["", "Cairo"], ["", "Paris"]];
 
 async function jooble() {
   const keys = [...new Set([env.JOOBLE_API_KEY_SA, env.JOOBLE_API_KEY].filter(Boolean))];
@@ -233,12 +235,13 @@ async function jooble() {
     }
   }
 
-  // Jooble's Saudi site has far more Saudi jobs; use it if the key is accepted there.
-  const saOk = (await search("sa.jooble.org", "", "Riyadh", "Saudi: Riyadh @sa.jooble.org")) > 0;
-  const saHost = saOk ? "sa.jooble.org" : "jooble.org";
-  for (const [kw, loc] of SAUDI_SEARCHES.slice(saOk ? 1 : 0)) {
-    const location = saOk ? loc : [loc, "Saudi Arabia"].filter(Boolean).join(", ");
-    await search(saHost, kw, location, `Saudi: ${kw || loc} @${saHost}`);
+  // Jooble's Saudi site would add many Saudi jobs but has so far refused this key, so check it once per update
+  // and only search it if it answers. The main site has only a handful of Saudi jobs, so one search covers them.
+  const saOk = (await search("sa.jooble.org", "", "Riyadh", "Saudi site check (Riyadh)")) > 0;
+  if (saOk) {
+    for (const [kw, loc] of SAUDI_SEARCHES.slice(1)) await search("sa.jooble.org", kw, loc, `Saudi: ${kw || loc} @sa.jooble.org`);
+  } else {
+    await search("jooble.org", "", "Saudi Arabia", "Saudi Arabia @jooble.org");
   }
   for (const [kw, loc] of OTHER_SEARCHES) await search("jooble.org", kw, loc, `${loc} @jooble.org`);
   log.requestsUsed = [...used.values()].reduce((a, b) => a + b, 0);
@@ -342,6 +345,13 @@ async function main() {
     } catch { /* first run or site unreachable */ }
   }
 
+  // Health check: if the list suddenly shrinks, stop before publishing so the site keeps the last good list
+  // and GitHub emails the repo owner that the update failed.
+  let previousTotal = 0;
+  try { previousTotal = (await getJSON("https://1324sa.github.io/director-jobs/data/jobs.json")).total || 0; } catch { /* first run */ }
+  const health = jobs.length < 500 ? `only ${jobs.length} jobs found`
+    : previousTotal && jobs.length < previousTotal * 0.5 ? `jobs dropped from ${previousTotal} to ${jobs.length}` : null;
+
   const regionRank = { SA: 0, GULF: 1, REMOTE: 2, INTL: 3 };
   jobs.sort((a, b) => regionRank[a.r] - regionRank[b.r] || (b.p || "").localeCompare(a.p || ""));
 
@@ -351,6 +361,10 @@ async function main() {
   await writeFile(new URL("jobs.json", OUT_DIR), JSON.stringify({ ...meta, jobs }));
   await writeFile(new URL("sources.json", OUT_DIR), JSON.stringify({ ...meta, sources: report, rejected, diagnostics, rejectedSamples }, null, 1));
   console.log(JSON.stringify({ ...meta, sources: report, rejected, diagnostics }, null, 1));
+  if (health) {
+    console.error(`HEALTH CHECK FAILED: ${health}. The website keeps its previous list. Check the sources above.`);
+    process.exit(2);
+  }
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });
