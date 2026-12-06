@@ -45,7 +45,6 @@ export function classifyLocation(locText = "", remoteFlag = false) {
 
 const CATEGORIES = [
   ["Software & IT", /software|developer|programmer|devops|\bdata\b|\bit\b|cloud|cyber|security engineer|front.?end|back.?end|full.?stack|\bqa\b|test automation|\bsre\b|network|system(s)? admin|machine learning|\bml\b|\bai\b|web|mobile|android|\bios\b|database|platform engineer|infrastructure|technical support|helpdesk|help desk|solutions architect|blockchain|برمج|مطور|تقنية/i],
-  ["Healthcare", /nurs|doctor|physician|pharmac|medical|clinic|dentist|dental|therap|health|radiolog|laborator|surgeon|consultant (in|of) |specialist .*medicine|midwife|paramedic|تمريض|طبيب|صيدل/i],
   ["Engineering", /civil|mechanical|electrical|chemical|petroleum|structural|\bhse\b|safety|maintenance|technician|site engineer|project engineer|process engineer|hvac|mep\b|instrument|construction|surveyor|architect\b|piping|reservoir|drilling|engineer|هندس|مهندس/i],
   ["Education", /teacher|lecturer|professor|tutor|instructor|education|curriculum|teaching|academic|معلم|محاضر/i],
   ["Sales", /sales|account executive|business development|account manager|\bbdr\b|\bsdr\b|merchandis|مبيعات/i],
@@ -113,4 +112,14 @@ export function toDate(v) {
   else d = new Date(v);
   if (isNaN(d)) return null;
   return d.toISOString().slice(0, 10);
+}
+
+// Medical and nursing jobs are left out of Director Jobs entirely. Jobs at hospitals or health companies that
+// are not clinical (IT, engineering, finance, admin, sales...) stay in.
+const CLINICAL = /\b(nurse|nurses|nursing|midwi\w*|physician|doctor|surgeon|surgical|dentist|dental (assistant|hygienist|technician)|orthodont\w*|pharmacist|pharmacy (technician|assistant)|therapist|physiotherap\w*|physical therap\w*|occupational therap\w*|speech (therap\w*|patholog\w*)|respiratory therap\w*|radiograph\w*|radiolog\w*|sonograph\w*|ultrasound technolog\w*|mri technolog\w*|x-ray technician|laboratory technician|lab technician|medical (officer|assistant|technologist|laboratory|doctor|director|practitioner)|clinical (specialist|instructor|pharmacist|nurse|psycholog\w*|dietitian)|paramedic|emt|caregiver|anesthe\w*|cardiolog\w*|oncolog\w*|pediatrician|paediatrician|psychiatr\w*|obstetric\w*|gyn(a)?ecolog\w*|dermatolog\w*|optometr\w*|audiolog\w*|phlebotom\w*|dietitian|nutritionist|resident (physician|doctor)|general practitioner|gp|consultant (physician|surgeon|in \w+ medicine)|specialist (physician|in \w+ medicine)|internal medicine|emergency medicine|family medicine|icu|intensive care)\b|تمريض|ممرض|ممرضة|طبيب|طبيبة|صيدلي|أخصائي علاج|اخصائي علاج|فني مختبر|فني أشعة|أخصائي أشعة|علاج طبيعي/i;
+const TECH_OVERRIDE = /software|developer|programmer|data (engineer|analyst|scientist)|information technology|\bit (support|specialist|engineer|manager|officer|analyst)|cyber|network|devops|cloud|system(s)? (administrator|analyst|engineer)|informatics|biomedical engineer|برمج|تقنية المعلومات/i;
+
+export function isClinical(title = "") {
+  if (/nurs|ممرض|تمريض/i.test(title)) return true; // anything nursing, including nursing informatics
+  return CLINICAL.test(title) && !TECH_OVERRIDE.test(title);
 }

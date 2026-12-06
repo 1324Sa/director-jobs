@@ -8,7 +8,7 @@
 
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
-import { classifyLocation, classifyCategory, classifyType, looksLikeScam, stripHtml, toDate } from "./lib.mjs";
+import { classifyLocation, classifyCategory, classifyType, looksLikeScam, isClinical, stripHtml, toDate } from "./lib.mjs";
 
 const OUT_DIR = new URL("../public/data/", import.meta.url);
 const MAX_AGE_DAYS = 60;
@@ -115,6 +115,15 @@ async function smartrecruiters(slug) {
     remote: x.location?.remote, p: x.releasedDate,
     u: `https://jobs.smartrecruiters.com/${x.company?.identifier || slug}/${x.id}`,
     s: "SmartRecruiters", v: true, catHint: x.department?.label || x.function?.label, tyHint: x.typeOfEmployment?.label,
+  }));
+}
+
+async function recruitee(slug) {
+  const j = await getJSON(`https://${slug}.recruitee.com/api/offers/`);
+  return (j.offers || []).filter((x) => !x.status || x.status === "published").map((x) => ({
+    t: x.title, c: x.company_name || slug, l: x.location || [x.city, x.country].filter(Boolean).join(", "),
+    remote: x.remote, p: x.published_at || x.created_at, u: x.careers_apply_url || x.careers_url,
+    s: "Recruitee", v: true, catHint: x.department, tyHint: x.employment_type_code, text: x.description,
   }));
 }
 
@@ -282,7 +291,7 @@ async function runSource(name, fn) {
 
 async function main() {
   const { slugs } = JSON.parse(await readFile(new URL("../sources/employers.json", import.meta.url), "utf8"));
-  const boardFns = { Greenhouse: greenhouse, Lever: lever, Ashby: ashby, Workable: workable, SmartRecruiters: smartrecruiters };
+  const boardFns = { Greenhouse: greenhouse, Lever: lever, Ashby: ashby, Workable: workable, SmartRecruiters: smartrecruiters, Recruitee: recruitee };
   const employerHits = [];
   const tasks = [];
   for (const slug of slugs) for (const [ats, fn] of Object.entries(boardFns)) tasks.push({ slug, ats, fn });
@@ -311,7 +320,8 @@ async function main() {
     if (!raw || !raw.u || !raw.t) continue;
     let job;
     try { job = make(raw); } catch { continue; }
-    const reason = looksLikeScam(job, job._text) ||
+    const reason = (isClinical(job.t) ? "medical or nursing role" : null) ||
+      looksLikeScam(job, job._text) ||
       (job.d && job.d < today ? "deadline passed" : null) ||
       (!job.v && job.p && job.p < cutoff ? "older than 60 days" : null); // employer boards only list open jobs
     if (reason) {
@@ -338,7 +348,7 @@ async function main() {
       const prev = await getJSON("https://1324sa.github.io/director-jobs/data/jobs.json");
       let kept = 0;
       for (const j of prev.jobs || []) {
-        if (!String(j.s).startsWith("Jooble") || seenUrl.has(j.u) || (j.p && j.p < cutoff) || (j.d && j.d < today)) continue;
+        if (!String(j.s).startsWith("Jooble") || isClinical(j.t) || seenUrl.has(j.u) || (j.p && j.p < cutoff) || (j.d && j.d < today)) continue;
         seenUrl.add(j.u); jobs.push(j); kept++;
       }
       diagnostics.joobleKeptFromLastUpdate = kept;
