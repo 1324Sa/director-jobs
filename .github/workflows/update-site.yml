@@ -2,7 +2,7 @@ name: Update jobs and website
 
 on:
   schedule:
-    - cron: "23 */6 * * *"   # every 6 hours
+    - cron: "47 */2 * * *"   # every 2 hours (GitHub skips some scheduled runs, so this gives about 7–9 updates a day)
   push:
     branches: [main]
   workflow_dispatch:

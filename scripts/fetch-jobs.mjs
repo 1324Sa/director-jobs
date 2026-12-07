@@ -234,9 +234,11 @@ async function themuse() {
 }
 
 // Optional, needs a free key: wide coverage of Saudi Arabia, the Gulf and other countries.
-// Jooble's free key allows 100 requests a day. The site updates 4 times a day, so each update
-// spends at most JOOBLE_BUDGET requests per key and stops a key as soon as Jooble says the limit is reached.
+// Jooble's free key allows 100 requests a day and is shared with 0 Developer. The site updates every 2 hours,
+// so Jooble is searched only once every JOOBLE_EVERY_HOURS (about twice a day), spending at most JOOBLE_BUDGET
+// requests per key; in between, the Jooble jobs from the last search are kept.
 const JOOBLE_BUDGET = 20;
+const JOOBLE_EVERY_HOURS = 11;
 // On Jooble's Saudi site the search must name something (an empty search is rejected), so use cities and fields.
 const SAUDI_SEARCHES = [["", "Riyadh"], ["", "Jeddah"], ["", "Dammam"], ["", "Khobar"], ["", "Makkah"], ["", "Madinah"],
   ["engineer", ""], ["nurse", ""], ["accountant", ""], ["sales", ""], ["teacher", ""], ["driver", ""]];
@@ -244,9 +246,15 @@ const OTHER_SEARCHES = [["", "Kuwait"], ["", "London"], ["", "Manchester"], ["",
   ["", "Munich"], ["", "Sydney"], ["", "Melbourne"], ["", "Dublin"], ["", "Amsterdam"], ["", "Singapore"], ["", "Auckland"],
   ["", "Kuala Lumpur"], ["", "Istanbul"], ["", "Cairo"], ["", "Paris"]];
 
+let previousJobs = null; // the list currently on the website, loaded once in main()
+
 async function jooble() {
   const keys = [...new Set([env.JOOBLE_API_KEY_SA, env.JOOBLE_API_KEY].filter(Boolean))];
   if (!keys.length) throw new Error("skipped: add a JOOBLE_API_KEY secret to enable");
+  const last = previousJobs?.joobleFetchedAt ? Date.parse(previousJobs.joobleFetchedAt) : 0;
+  if (env.FORCE_JOOBLE !== "1" && last && Date.now() - last < JOOBLE_EVERY_HOURS * 36e5) {
+    throw new Error(`waiting: searched ${Math.round((Date.now() - last) / 36e5)}h ago, searches every ${JOOBLE_EVERY_HOURS}h (previous results kept)`);
+  }
   const all = [];
   const log = {};
   const used = new Map(keys.map((k) => [k, 0]));
@@ -336,6 +344,7 @@ async function main() {
   const employerItems = employerResults.flat().filter(Boolean);
   report["Employer career boards"] = { ok: true, found: employerItems.length, boards: employerHits.sort() };
 
+  try { previousJobs = await getJSON("https://1324sa.github.io/director-jobs/data/jobs.json"); } catch { /* first run */ }
   const boards = await Promise.all([
     runSource("Remotive", remotive), runSource("Arbeitnow", arbeitnow), runSource("Jobicy", jobicy),
     runSource("Himalayas", himalayas), runSource("Remote OK", remoteok), runSource("The Muse", themuse),
@@ -378,7 +387,7 @@ async function main() {
   // If Jooble's daily limit stopped this update, keep the Jooble jobs from the previous update.
   if (!(report.Jooble?.found > 0)) {
     try {
-      const prev = await getJSON("https://1324sa.github.io/director-jobs/data/jobs.json");
+      const prev = previousJobs || (await getJSON("https://1324sa.github.io/director-jobs/data/jobs.json"));
       let kept = 0;
       for (const j of prev.jobs || []) {
         if (!String(j.s).startsWith("Jooble") || isClinical(j.t) || seenUrl.has(j.u) || (j.p && j.p < cutoff) || (j.d && j.d < today)) continue;
@@ -390,8 +399,9 @@ async function main() {
 
   // Health check: if the list suddenly shrinks, stop before publishing so the site keeps the last good list
   // and GitHub emails the repo owner that the update failed.
-  let previousTotal = 0;
-  try { previousTotal = (await getJSON("https://1324sa.github.io/director-jobs/data/jobs.json")).total || 0; } catch { /* first run */ }
+  const previousTotal = previousJobs?.total || 0;
+  // Remember when Jooble last answered, so the next updates wait before searching again.
+  const joobleFetchedAt = report.Jooble?.ok && report.Jooble.found > 0 ? new Date().toISOString() : previousJobs?.joobleFetchedAt || null;
   const health = jobs.length < 500 ? `only ${jobs.length} jobs found`
     : previousTotal && jobs.length < previousTotal * 0.5 ? `jobs dropped from ${previousTotal} to ${jobs.length}` : null;
 
@@ -399,7 +409,7 @@ async function main() {
   jobs.sort((a, b) => regionRank[a.r] - regionRank[b.r] || (b.p || "").localeCompare(a.p || ""));
 
   const counts = jobs.reduce((m, j) => ((m[j.r] = (m[j.r] || 0) + 1), m), {});
-  const meta = { updated: new Date().toISOString(), total: jobs.length, byRegion: counts };
+  const meta = { updated: new Date().toISOString(), total: jobs.length, byRegion: counts, joobleFetchedAt };
   await mkdir(OUT_DIR, { recursive: true });
   await writeFile(new URL("jobs.json", OUT_DIR), JSON.stringify({ ...meta, jobs }));
   await writeFile(new URL("sources.json", OUT_DIR), JSON.stringify({ ...meta, sources: report, rejected, diagnostics, rejectedSamples }, null, 1));

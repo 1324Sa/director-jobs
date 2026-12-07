@@ -8,11 +8,11 @@ Real job openings in Saudi Arabia and abroad, in one dark-themed app, with a dir
 ## What it does
 - Lists every job with title, company, location (Saudi city when known), type, field, date posted and the application deadline when the source gives one.
 - Filters: Saudi Arabia / Gulf / Remote / Worldwide, city, field, job type, "employer sites only", and saved jobs. Search works in English and Arabic; the interface switches between English and Arabic.
-- Updates itself: a new jobs list is published every 6 hours; the app fetches it when it opens, when you switch back to it, and every 30 minutes while open. When a newer APK is released, the Android app shows a banner to update.
+- Updates itself: a new jobs list is published about every 2 hours; the app fetches it when it opens, when you switch back to it, and every 30 minutes while open. When a newer APK is released, the Android app shows a banner to update.
 - **Apply** opens the posting's own application page. On Android it opens in a Chrome tab, so you stay signed in to sites you already use.
 
 ## Where the jobs come from
-A GitHub Actions job (`.github/workflows/update-site.yml`) runs `scripts/fetch-jobs.mjs` every 6 hours and publishes the result to the website. The Android app downloads that same list each time it opens.
+A GitHub Actions job (`.github/workflows/update-site.yml`) runs `scripts/fetch-jobs.mjs` every 2 hours and publishes the result to the website (Jooble is searched about twice a day to stay within its daily limit, shared with 0 Developer). The Android app downloads that same list each time it opens.
 
 | Source | What it adds | Needs a key? |
 |---|---|---|
